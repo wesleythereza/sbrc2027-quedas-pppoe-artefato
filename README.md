@@ -1,12 +1,13 @@
-# Artefato — "Energia, raios ou rede? A origem das quedas PPPoE de um provedor regional pelo cruzamento de sessões por assinante com dados públicos de energia e de relâmpagos" (SBRC 2027)
+# Artefato — "Energia, raios ou rede? Quedas PPPoE de um provedor regional analisadas por sessões de assinantes e dados públicos de energia e relâmpagos" (SBRC 2027)
 
 **Resumo do artigo.** Provedores pequenos veem a rede de acesso só pelo relatório de conexões. Cruzamos seis meses
 desses relatórios de um provedor (283.397 sessões PPPoE, por assinante) com registros públicos de energia, chuva e
 relâmpagos de satélite. Eventos em massa respondem por 52% das quedas. Em um município, 14 de 17 grandes interrupções
-de energia coincidem com queda em massa, contra 3% ao acaso; relâmpagos a até 25 km antecedem 28% dos eventos, contra
-10%, mas a chuva de estações distantes não. A maioria dos eventos de um grupo não tem interrupção registrada, e muitos
-seguem relâmpagos próximos com religamento mediano abaixo de 2 min, compatível com interrupções elétricas curtas fora da
-base. Como aplicação, a persistência prioriza assinantes instáveis (lift de 8,4).
+de energia coincidem com ≥10 assinantes em queda (13 com evento em massa de 2 min), contra 2,3% ao acaso; relâmpagos a
+até 25 km ocorrem próximos a 27,7% dos eventos (26,7% estritamente nos 30 min anteriores), contra 9,5%, mas a chuva de
+estações distantes não. A maioria dos eventos de um grupo não tem interrupção registrada, e muitos seguem relâmpagos
+próximos com religamento mediano abaixo de 2 min, descartando apagões prolongados. Como aplicação, a persistência
+prioriza assinantes instáveis (lift de 8,3 na coorte acompanhada).
 
 **Resumo do artefato.** Dados pseudonimizados de sessões PPPoE, recortes sanitizados (Nível 1) das bases públicas
 (ANEEL, INMET, GOES-16 GLM) e um único script, `codigo/pipeline.py`, que gera todos os números, testes de robustez,
@@ -53,7 +54,7 @@ Um único comando reproduz todas as reivindicações:
     make clean && make    # ou: python3 codigo/pipeline.py
 
 Sementes fixas: Isolation Forest `random_state=0` (e 0–9 na análise de sementes); detector aleatório
-`default_rng(7)`; permutação Monte Carlo por evento `default_rng(42)` (`B = 10.000` réplicas). Cada número do artigo
+`default_rng(7)`; permutação Monte Carlo em blocos diários `default_rng(42)` (`B = 10.000` réplicas). Cada número do artigo
 está em `resultados/results.json` ou nos CSVs de `resultados/`. Figuras geradas: `fig_metodo.pdf` = Figura 1;
 `fig_eventos.pdf` e `fig_horario.pdf` = Figura 2 (a e b); `fig_energia.pdf` = Figura 3; `fig_lift.pdf` é suplementar.
 
@@ -61,25 +62,31 @@ está em `resultados/results.json` ou nos CSVs de `resultados/`. Figuras geradas
 `pct_massa` = 52,0; `eventos` = 318 (`eventos_grupo`: C1 204, C2 87, ambos 27); sensibilidade em `sens`
 (50,3–57,8%); concentração por mês em `qp1_mes.csv` (top 5% = 44,9–49,1% das quedas individuais; Gini 0,73–0,75).
 
-### Reivindicação 2 — grandes interrupções de energia coincidem com quedas em massa (QP2; Tabela 3, Figura 3)
-`energia.csv` / `energia`: município A, ≥500 UC, C1: 14 de 17 (82,4%) contra 3,3% no deslocamento rígido dentro do
-semestre (máx. 12,5%; p empírico 0,032; Monte Carlo `B = 10.000`: média 3,4%, `p_mc` = 0,0001); município B, C1: 15 de
-62 (24,2%) contra 3,9% (`p_mc` = 0,0001), C2: 6 de 62 (9,7%) contra 1,3% (`p_mc` = 0,0001). Varredura de fuso em
-`fuso_varredura` (B máximo em +1 h). Cobertura e detalhamento dos 3 episódios de B em `energia_cobertura` e
-`energia_episodios_B_C2`.
+### Reivindicação 2 — grandes interrupções de energia coincidem com quedas de múltiplos assinantes (QP2; Tabela 3, Figura 3)
+`energia.csv` / `energia` (critério primário: ≥10 assinantes distintos em [−5, +10) min; blocos diários): município A,
+≥500 UC, C1: 14 de 17 (82,4%; 13/17 = 76,5% com evento em massa de 2 min) contra 2,3% no deslocamento rígido dentro do
+semestre (máx. 13,3%; p empírico 0,032; Monte Carlo em blocos diários `B = 10.000`: média 2,30%, `p_mc` = 0,0001,
+`p_holm` = 0,0020); município B, C1: 13 de 62 (21,0%; 13/62 em 2 min) contra 2,54% (`p_mc` = 0,0001), C2: 6 de 62 (9,7%;
+6/62 em 2 min) contra 0,82% (`p_mc` = 0,0001). Varredura de fuso em `fuso_varredura` (B máximo em +1 h). Cobertura e
+detalhamento dos 3 episódios de B em `energia_cobertura` e `energia_episodios_B_C2`.
 
-### Reivindicação 3 — relâmpagos próximos antecedem eventos em massa e explicam quedas curtas; chuva distante não (QP2)
-`raios.todos_25km`: 27,7% contra 9,5% (máx. 16,9%; p empírico 0,032; `p_mc` = 0,0001); por grupo em `raios.C1_25km`
-(22,5% vs. 7,6%) e `raios.C2_25km` (41,4% vs. 14,2%). Composição dos eventos em `raios.composicao_C1/C2` (C2: 36 só com
-raio contra 12,0 esperados) e duração de religamento em `religamento_eventos` (C2 só com raio: mediana das medianas 1,75
-min e 100% dos eventos ≤5 min, contra 13,15 min nos eventos de C1 com interrupção registrada na ANEEL). Chuva:
-`chuva.estacao_proxima_65km` (18,6% contra 15,9%; Fisher p = 0,85).
+### Reivindicação 3 — relâmpagos próximos associam-se a eventos em massa e religamento curto descarta apagão longo; chuva distante não (QP2)
+`raios.todos_25km`: 27,7% (88/318) em [−30, +5) min contra 9,5% (máx. 16,9%; `p_mc` = 0,0001, `p_holm` = 0,0020), e 26,7%
+(85/318) na janela estritamente antecedente [−30, 0) contra 9,0% (`p_ant_mc` = 0,0001); por grupo em `raios.C1_25km`
+(22,5% vs. 7,5%) e `raios.C2_25km` (41,4% vs. 14,2%). Composição dos eventos em `raios.composicao_C1/C2` (C2: 36 só com
+raio, 55,2% do volume acumulado de picos de desconexão, contra 12,0 esperados). Duração de religamento em
+`religamento_eventos`: C2 só com raio tem mediana das medianas 1,74 min e 100% dos eventos ≤5 min (76,9% das quedas ≤3
+min), contra 12,49 min nos 20 eventos de C1 com interrupção ANEEL (18,4% ≤3 min), descartando apagões prolongados; porém
+eventos sem gatilho externo (`nenhum`) também religam rapidamente (1,94 min em C1; 2,01 min em C2). Múltiplos testes
+(Holm e Benjamini-Hochberg sobre os 20 testes da QP2) em `qp2_multiplos_testes`. Chuva: `chuva.estacao_proxima_65km`
+(18,6% contra 15,9%; Fisher p = 0,846).
 
 ### Reivindicação 4 — a persistência simples prioriza assinantes instáveis (QP3; Tabela 4)
-`qp3_detectores.csv` (K = 120, alvo `dias10`): persistência precisão 0,72 e lift 8,4; contagem 0,61 e 7,1; regras 5,3;
-Isolation Forest (6 variáveis) 4,0; aleatório 0,9. Ablação simétrica sem `User-Request` (5 contagens de queda) e perfil
-de religamento dos assinantes crônicos em `qp3_ablacao`; intervalos de Wilson, teste do sinal e sementes em
-`qp3_robustez`.
+`qp3_detectores.csv` (K = 120, alvo `dias10` na coorte comum `U` entre `t` e `t+1`, `short_ind` unificado): persistência
+precisão 0,72 e lift 8,3 (IC 95%: 7,9–8,7; amplitude 7,9–8,9 nos 5 pares); contagem 0,61 e 7,1 (6,6–7,5); regras 0,47 e
+5,4; Isolation Forest (6 variáveis) 0,35 e 4,0; aleatório 0,10 e 1,1. Ablação simétrica sem `User-Request` (5 contagens
+de queda; lift 5,6), perfil de religamento dos crônicos em `qp3_ablacao`; coorte `U`, testes do sinal (unilateral p =
+0,03125; bilateral p = 0,0625) e sementes em `qp3_coorte`, `qp3_pares` e `qp3_robustez`.
 
 ## Estrutura do repositório
 - `dados/sessoes_pseudonimizadas_2022H1.csv.gz` — 283.397 sessões PPPoE (jan–jun/2022) de 1.922 assinantes.
@@ -118,11 +125,15 @@ pseudônimo (sem acesso a nome, endereço ou tráfego).
 - Queda de instabilidade: `causa` ∈ {Lost-Carrier, NAS-Error, NAS-Reboot}. NAS-Request às 00:30 (bloqueio por
   inadimplência) e User-Request às 05:00 (reinício programado) são rotinas confirmadas pelo provedor.
 - Evento em massa: ≥10 assinantes distintos com queda no mesmo intervalo de 2 min; intervalos consecutivos são fundidos.
-- Coincidência com energia (Tabela 3): ≥10 quedas do grupo entre −5 e +10 min do início de interrupção não programada.
-  Hipótese nula avaliada tanto por 30 deslocamentos rígidos (±1 a ±15 dias, restritos ao semestre) quanto por permutação
-  Monte Carlo estratificada por evento (`B = 10.000` réplicas).
-- QP3: atributos do mês `t` calculados sobre quedas individuais; ablação adicional do Isolation Forest com 5 variáveis
-  exclusivas de queda (sem `User-Request`).
+- Coincidência com energia (Tabela 3): ≥10 assinantes distintos do grupo com queda entre −5 e +10 min do início de
+  interrupção não programada (mais verificação estrita por evento em massa em intervalo de 2 min). Hipótese nula
+  avaliada tanto por 30 deslocamentos rígidos (±1 a ±15 dias, restritos ao semestre) quanto por permutação Monte Carlo em
+  blocos diários (`B = 10.000` réplicas, deslocando em conjunto todos os registros do mesmo dia), com correções de Holm e
+  Benjamini-Hochberg sobre os 20 testes da QP2.
+- QP3: atributos do mês `t` e avaliação em `t+1` restritos à coorte comum `U = act[t] ∩ act[t+1]` (`1.655–1.692`
+  assinantes/par), calculados sobre quedas individuais (com `short_ind` unificado em regras e Isolation Forest e
+  `User-Request` indexado pelo mês de encerramento); ablação adicional do Isolation Forest com 5 variáveis exclusivas de
+  queda (sem `User-Request`).
 
 ## LICENSE
 Dados cedidos pelo provedor, que autorizou seu uso em pesquisa na forma pseudonimizada aqui publicada. Código sob

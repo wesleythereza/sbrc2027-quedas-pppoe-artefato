@@ -29,8 +29,11 @@ plt.rcParams.update({'font.size': 9, 'font.family': 'serif', 'axes.spines.top': 
 
 # ---------------------------------------------------------------- dados
 S = pd.read_csv(os.path.join(D, 'sessoes_pseudonimizadas_2022H1.csv.gz'), parse_dates=['inicio', 'fim'])
+S['sid'] = pd.factorize(S.assinante)[0].astype(np.int32)
 S['m'] = S.inicio.dt.month
 S['hm_fim'] = S.fim.dt.strftime('%H:%M')
+S_fim = S[S.fim.notna()].copy()
+S_fim['m_fim'] = S_fim.fim.dt.month
 R['sessoes'] = len(S); R['assinantes'] = int(S.assinante.nunique())
 R['ativos_mes'] = S.groupby('m').assinante.nunique().astype(int).to_dict()
 R['assin_grupo'] = S.groupby('grupo').assinante.nunique().astype(int).to_dict()
@@ -101,19 +104,25 @@ g = S.religamento_s[S.causa.isin(INST)].dropna().astype(float); g = g[g >= 0]
 R['relig_mediana_s'] = float(g.median()); R['relig_3min_pct'] = round(100 * (g <= 180).mean(), 1)
 h = d.fim.dt.hour.value_counts(); R['pico_vale'] = round(h.max() / h.min(), 1)
 
-# ---------------------------------------------------------------- QP3 detectores e ablação
+# ---------------------------------------------------------------- QP3 detectores e ablação (coorte comum U = act[m] ∩ act[m+1])
 rng = np.random.default_rng(7)
 def feats(m):
     F = pd.DataFrame(index=act[m]); x = d[(d.m == m) & ~d.mass]
     F['drops'] = x.groupby('assinante').size(); F['lc'] = x[x.causa == 'Lost-Carrier'].groupby('assinante').size()
     dd = x.groupby(['assinante', 'day']).size(); F['days'] = dd.groupby('assinante').size(); F['maxday'] = dd.groupby('assinante').max()
-    s = S[S.m == m]
-    F['short'] = s[(s.duracao_min < 5) & s.causa.isin(INST)].groupby('assinante').size()
     F['short_ind'] = x[x.duracao_min < 5].groupby('assinante').size()
-    rot = s.hm_fim.between('04:58', '05:05') | s.hm_fim.eq('23:59')
-    F['ureq'] = s[(s.causa == 'User-Request') & ~rot].groupby('assinante').size()
+    sf = S_fim[S_fim.m_fim == m]
+    rot = sf.hm_fim.between('04:58', '05:05') | sf.hm_fim.eq('23:59')
+    F['ureq'] = sf[(sf.causa == 'User-Request') & ~rot].groupby('assinante').size()
     return F.fillna(0)
 FE = {m: feats(m) for m in range(1, 7)}
+
+span_check = []
+for m in range(1, 7):
+    m0 = pd.Timestamp(f'2022-{m:02d}-01')
+    m1 = pd.Timestamp(f'2022-{m+1:02d}-01') if m < 6 else pd.Timestamp('2022-07-01')
+    act_span = int(S_fim[(S_fim.inicio < m1) & (S_fim.fim >= m0)].assinante.nunique())
+    span_check.append(dict(mes=m, act_ini=len(act[m]), act_span_fechada=act_span, extra_span=act_span - len(act[m])))
 
 def detect(F, K, name):
     if name == 'aleatorio': return list(rng.choice(F.index, K, replace=False))
@@ -121,10 +130,10 @@ def detect(F, K, name):
     if name == 'persistencia':
         return list(F.sort_values(['days', 'drops'], ascending=False, kind='stable').index[:K])
     if name == 'regras':
-        sc = 2 * (F.maxday >= 6) + (F.days >= 10) + (F.short >= 10) + F.drops / 1e6
+        sc = 2 * (F.maxday >= 6) + (F.days >= 10) + (F.short_ind >= 10) + F.drops / 1e6
         sc = sc[sc >= 1]; return list(sc.sort_values(ascending=False, kind='stable').index[:K])
     if name == 'iforest':
-        Xm = np.log1p(F[['drops', 'lc', 'days', 'maxday', 'short', 'ureq']].values)
+        Xm = np.log1p(F[['drops', 'lc', 'days', 'maxday', 'short_ind', 'ureq']].values)
         sc = pd.Series(-IsolationForest(n_estimators=300, random_state=0).fit(Xm).score_samples(Xm), index=F.index)
         return list(sc.sort_values(ascending=False, kind='stable').index[:K])
     if name == 'iforest_5vars':
@@ -135,20 +144,24 @@ def detect(F, K, name):
 DETS = ['persistencia', 'contagem', 'regras', 'iforest', 'aleatorio']
 ALL_DETS = DETS + ['iforest_5vars']
 res = []
+coorte_pares = []
 for m in range(1, 6):
-    F = FE[m]; Fn = FE[m + 1]; N = len(Fn)
+    U = np.intersect1d(act[m], act[m + 1])
+    F = FE[m].loc[U]; Fn = FE[m + 1].loc[U]; N = len(U)
+    coorte_pares.append(dict(par=f'{m}-{m+1}', ativos_t=len(act[m]), ativos_t1=len(act[m + 1]),
+                             coorte_U=int(N), pct_U_t=round(100 * N / len(act[m]), 1)))
     targets = {'dias10': set(Fn[Fn.days >= 10].index),
                'top5': set(Fn.drops.sort_values(ascending=False, kind='stable').index[:int(np.ceil(.05 * N))])}
-    top5t = set(F.drops.sort_values(ascending=False, kind='stable').index[:int(np.ceil(.05 * len(F)))])
+    top5t = set(F.drops.sort_values(ascending=False, kind='stable').index[:int(np.ceil(.05 * N))])
     targets['novos'] = targets['top5'] - top5t
-    ranked_cache = {det: detect(F, len(F), det) for det in ALL_DETS if det != 'aleatorio'}
+    ranked_cache = {det: detect(F, N, det) for det in ALL_DETS if det != 'aleatorio'}
     for K in KS:
         for det in ALL_DETS:
             A = detect(F, K, 'aleatorio') if det == 'aleatorio' else ranked_cache[det][:K]
             for tn, T in targets.items():
                 if tn == 'novos':
-                    A2 = [a for a in ranked_cache[det] if a not in top5t][:K] if det != 'aleatorio' else list(rng.choice(sorted(set(F.index) - top5t), K, replace=False))
-                    prev = len(T) / (len(F) - len(top5t)); hits = sum(a in T for a in A2)
+                    A2 = [a for a in ranked_cache[det] if a not in top5t][:K] if det != 'aleatorio' else list(rng.choice(sorted(set(U) - top5t), K, replace=False))
+                    prev = len(T) / (N - len(top5t)); hits = sum(a in T for a in A2)
                 else:
                     prev = len(T) / N; hits = sum(a in T for a in A)
                 res.append(dict(t=m, K=K, det=det, alvo=tn, prec=hits / K, prev=prev, lift=hits / K / prev, recall=hits / max(1, len(T))))
@@ -157,6 +170,7 @@ Q3_all = pd.DataFrame(res).groupby(['alvo', 'K', 'det'])[['prec', 'prev', 'lift'
 Q3 = Q3_all[Q3_all.det.isin(DETS)].copy()
 Q3.to_csv(os.path.join(OUT, 'qp3_detectores.csv'), index=False)
 R['qp3'] = Q3.round(3).to_dict('records')
+R['qp3_coorte'] = {'pares': coorte_pares, 'sessoes_virada_mes': span_check}
 
 # ---------------------------------------------------------------- QP3 robustez e ablação
 def proportion_confint(k, n, z=1.959964):
@@ -169,17 +183,35 @@ rob = {}
 for det in ALL_DETS:
     z = pk[pk.det == det]; hits = int(round((z.prec * K_MAIN).sum())); n = K_MAIN * len(z)
     lo, hi = proportion_confint(hits, n); pv = z.prev.mean()
-    rob[det] = dict(lift_min=z.lift.min(), lift_max=z.lift.max(), prec=hits / n, prec_ic=[lo, hi], lift_ic=[lo / pv, hi / pv])
+    rob[det] = dict(lift_min=float(z.lift.min()), lift_max=float(z.lift.max()), prec=hits / n, prec_ic=[lo, hi], lift_ic=[lo / pv, hi / pv])
 w = pk.pivot(index='t', columns='det', values='lift')
+R['qp3_pares'] = w[ALL_DETS].round(2).reset_index().to_dict('records')
 rob['contagem_vence_todos_pares'] = {o: int((w.contagem > w[o]).sum()) for o in ['persistencia', 'regras', 'iforest', 'iforest_5vars', 'aleatorio']}
 rob['persistencia_vence_contagem_pares'] = int((w.persistencia > w.contagem).sum())
-rob['sinal_p_unilateral'] = 0.5 ** len(w)
+
+def sinal_binom(s_a, s_b):
+    df_s = s_a - s_b
+    wins = int((df_s > 0).sum()); losses = int((df_s < 0).sum()); ties = int((df_s == 0).sum())
+    n_nz = wins + losses
+    p1 = float(binomtest(wins, n_nz, 0.5, alternative='greater').pvalue) if n_nz else 1.0
+    p2 = float(binomtest(wins, n_nz, 0.5, alternative='two-sided').pvalue) if n_nz else 1.0
+    return dict(vitorias=wins, derrotas=losses, empates=ties, p_unilateral=round(p1, 5), p_bilateral=round(p2, 5))
+
+rob['testes_sinal'] = {
+    'persistencia_vs_contagem': sinal_binom(w.persistencia, w.contagem),
+    'contagem_vs_iforest_5vars': sinal_binom(w.contagem, w.iforest_5vars),
+    'contagem_vs_regras': sinal_binom(w.contagem, w.regras),
+}
+rob['sinal_p_unilateral'] = rob['testes_sinal']['persistencia_vs_contagem']['p_unilateral']
+rob['sinal_p_bilateral'] = rob['testes_sinal']['persistencia_vs_contagem']['p_bilateral']
+
 seeds = []
 for sd in range(10):
     ls = []
     for m in range(1, 6):
-        F = FE[m]; Fn = FE[m + 1]; T = set(Fn[Fn.days >= 10].index)
-        Xm = np.log1p(F[['drops', 'lc', 'days', 'maxday', 'short', 'ureq']].values)
+        U = np.intersect1d(act[m], act[m + 1])
+        F = FE[m].loc[U]; Fn = FE[m + 1].loc[U]; T = set(Fn[Fn.days >= 10].index)
+        Xm = np.log1p(F[['drops', 'lc', 'days', 'maxday', 'short_ind', 'ureq']].values)
         sc = pd.Series(-IsolationForest(n_estimators=300, random_state=sd).fit(Xm).score_samples(Xm), index=F.index)
         A = sc.sort_values(ascending=False, kind='stable').index[:K_MAIN]; ls.append(sum(a in T for a in A) / K_MAIN / (len(T) / len(Fn)))
     seeds.append(np.mean(ls))
@@ -187,9 +219,10 @@ rob['iforest_sementes'] = dict(media=float(np.mean(seeds)), min=float(np.min(see
 
 dg = []
 for m in range(1, 6):
-    F = FE[m]; Ac = set(detect(F, K_MAIN, 'contagem')); Ai = set(detect(F, K_MAIN, 'iforest'))
+    U = np.intersect1d(act[m], act[m + 1])
+    F = FE[m].loc[U]; Ac = set(detect(F, K_MAIN, 'contagem')); Ai = set(detect(F, K_MAIN, 'iforest'))
     so_if = F.loc[sorted(Ai - Ac)]; so_c = F.loc[sorted(Ac - Ai)]
-    dg.append(dict(n_so_if=len(so_if), if_drops=so_if.drops.median(), if_days=so_if.days.median(), if_ureq=so_if.ureq.median(), if_short=so_if.short.median(),
+    dg.append(dict(n_so_if=len(so_if), if_drops=so_if.drops.median(), if_days=so_if.days.median(), if_ureq=so_if.ureq.median(), if_short=so_if.short_ind.median(),
                    c_drops=so_c.drops.median(), c_days=so_c.days.median(), c_ureq=so_c.ureq.median(), if_zero_days_pct=100 * (so_if.days <= 2).mean(),
                    base_ureq=F.ureq.median()))
 rob['if_vs_contagem'] = pd.DataFrame(dg).mean().round(1).to_dict()
@@ -209,7 +242,7 @@ R['qp3_ablacao'] = {
 }
 R['qp3_robustez'] = rob
 
-# ---------------------------------------------------------------- QP2 energia (ANEEL) + Monte Carlo (B=10.000)
+# ---------------------------------------------------------------- QP2 energia (ANEEL) + Monte Carlo em blocos diários (B=10.000)
 O = pd.read_csv(os.path.join(D, 'energia_interrupcoes_2022H1.csv'), parse_dates=['inicio']).rename(columns={'inicio': 'ini'})
 O['reg'] = O.municipio
 O = O[O.tipo.str.startswith('N')]   # não programadas
@@ -219,60 +252,96 @@ O.loc[O.reg == 'B', 'ini'] = O.loc[O.reg == 'B', 'ini'] + pd.Timedelta(hours=FUS
 R['aneel_ordens'] = O.groupby('reg').size().astype(int).to_dict()
 ts = {g: np.sort(d[d.grupo == g].fim.values) for g in ['C1', 'C2']}
 
+pre_subs = {}
+mass_bins_map = {}
+for g in ['C1', 'C2']:
+    df_g = d[d.grupo == g]
+    ord_i = np.argsort(df_g.fim.values)
+    pre_subs[g] = (df_g.fim.values[ord_i], df_g.sid.values[ord_i])
+    bm = df_g.groupby('bin').assinante.nunique()
+    mass_bins_map[g] = np.sort(bm[bm >= THR].index.values)
+
 def cnt(t, t0, a=-5, b=10):
     t0 = np.asarray(t0, dtype='datetime64[m]').astype('datetime64[ns]')
     return np.searchsorted(t, t0 + np.timedelta64(b, 'm'), side='left') - np.searchsorted(t, t0 + np.timedelta64(a, 'm'))
+
+def distinct_subs_cnt(g, t0_arr, a=-5, b=10):
+    t_arr, sub_arr = pre_subs[g]
+    t0_ns = np.asarray(t0_arr, dtype='datetime64[m]').astype('datetime64[ns]')
+    lo = np.searchsorted(t_arr, t0_ns + np.timedelta64(a, 'm'), side='left')
+    hi = np.searchsorted(t_arr, t0_ns + np.timedelta64(b, 'm'), side='left')
+    return np.array([len(set(sub_arr[lo[i]:hi[i]].tolist())) if hi[i] > lo[i] else 0 for i in range(len(t0_ns))], dtype=np.int32)
+
+def distinct_subs_hit(g, t0_arr, a=-5, b=10, thr=THR):
+    t_arr, sub_arr = pre_subs[g]
+    t0_ns = np.asarray(t0_arr, dtype='datetime64[m]').astype('datetime64[ns]')
+    lo = np.searchsorted(t_arr, t0_ns + np.timedelta64(a, 'm'), side='left')
+    hi = np.searchsorted(t_arr, t0_ns + np.timedelta64(b, 'm'), side='left')
+    return np.array([1 if (hi[i] - lo[i] >= thr and len(set(sub_arr[lo[i]:hi[i]].tolist())) >= thr) else 0 for i in range(len(t0_ns))], dtype=np.int8)
+
+def bin2m_mass_hit(g, t0_arr, a=-5, b=10):
+    mb = mass_bins_map[g]
+    t0_ns = np.asarray(t0_arr, dtype='datetime64[m]').astype('datetime64[ns]')
+    lo = np.searchsorted(mb, t0_ns + np.timedelta64(a, 'm'), side='left')
+    hi = np.searchsorted(mb, t0_ns + np.timedelta64(b, 'm'), side='left')
+    return (hi > lo).astype(np.int8)
 
 SH = [k for k in range(-15, 16) if k]
 B_MC = 10000
 rng_mc = np.random.default_rng(42)
 
-def mc_perm_test(hit_matrix, obs_hits):
-    # hit_matrix: list of 1D arrays (valid shifted binary outcomes per event)
-    n_ev = len(hit_matrix)
-    lengths = np.array([len(v) for v in hit_matrix])
-    max_len = lengths.max()
-    padded = np.zeros((n_ev, max_len), dtype=np.int8)
-    for i, v in enumerate(hit_matrix): padded[i, :len(v)] = v
-    idx = (rng_mc.random((B_MC, n_ev)) * lengths).astype(int)
-    sim_hits = padded[np.arange(n_ev), idx].sum(axis=1)
-    return float(100 * sim_hits.mean() / n_ev), float((1 + (sim_hits >= obs_hits).sum()) / (1 + B_MC))
+def day_cluster_mc(times, eval_fn):
+    # Permutação Monte Carlo em blocos diários: todos os registros do mesmo dia recebem o mesmo deslocamento Δd
+    times = np.asarray(times, dtype='datetime64[ns]')
+    obs = eval_fn(times); obs_h = int(obs.sum())
+    days = times.astype('datetime64[D]'); udays = np.unique(days)
+    all_t = np.concatenate([times + np.timedelta64(int(k), 'D') for k in SH])
+    all_hits = eval_fn(all_t).reshape(len(SH), len(times))
+    all_ok = dentro(all_t).reshape(len(SH), len(times))
+    nul = [float(all_hits[idx_k, all_ok[idx_k]].mean()) for idx_k in range(len(SH))]
+    day_hit_lists = []
+    for ud in udays:
+        msk = (days == ud)
+        valid_k = all_ok[:, msk].all(axis=1)
+        vals = all_hits[valid_k][:, msk].sum(axis=1)
+        day_hit_lists.append(vals.astype(np.int32))
+    lengths = np.array([len(v) for v in day_hit_lists])
+    padded = np.zeros((len(udays), int(lengths.max())), dtype=np.int32)
+    for i, v in enumerate(day_hit_lists): padded[i, :len(v)] = v
+    idx = (rng_mc.random((B_MC, len(udays))) * lengths).astype(int)
+    sim_hits = padded[np.arange(len(udays)), idx].sum(axis=1)
+    p_emp = (1 + sum(v >= (obs_h / len(times)) for v in nul)) / (1 + len(nul))
+    return dict(obs_h=obs_h, n=len(times), n_dias=len(udays),
+                pct=100.0 * obs_h / len(times),
+                nulo=100.0 * float(np.mean(nul)), nulo_max=100.0 * float(np.max(nul)), p_emp=float(p_emp),
+                nulo_mc=round(float(100.0 * sim_hits.mean() / len(times)), 2),
+                p_mc=round(float((1 + (sim_hits >= obs_h).sum()) / (1 + B_MC)), 5))
 
 en = []
 for reg in ['A', 'B']:
     for minuc in [200, 500, 1000]:
-        o = O[(O.reg == reg) & (O.uc >= minuc)]; t0 = o.ini.values
+        t0 = O[(O.reg == reg) & (O.uc >= minuc)].ini.values
         for g in ['C1', 'C2']:
-            c = cnt(ts[g], t0); obs_h = int((c >= THR).sum())
-            nul = []
-            for k in SH:
-                tsh = t0 + np.timedelta64(k, 'D'); tsh = tsh[dentro(tsh)]
-                nul.append((cnt(ts[g], tsh) >= THR).mean())
-            hm = []
-            for ti in t0:
-                cand = np.array([ti + np.timedelta64(k, 'D') for k in SH])
-                cand = cand[dentro(cand)]
-                hm.append((cnt(ts[g], cand) >= THR).astype(np.int8))
-            mc_mean, mc_p = mc_perm_test(hm, obs_h)
-            en.append(dict(reg=reg, minuc=minuc, grupo=g, n=len(c), hit=obs_h, pct=100 * (c >= THR).mean(),
-                           nulo=100 * np.mean(nul), nulo_max=100 * np.max(nul),
-                           p_emp=(1 + sum(v >= (c >= THR).mean() for v in nul)) / (1 + len(nul)),
-                           nulo_mc=round(mc_mean, 2), p_mc=round(mc_p, 5)))
-EN = pd.DataFrame(en); EN.to_csv(os.path.join(OUT, 'energia.csv'), index=False)
-R['energia'] = EN.round({'pct': 1, 'nulo': 1, 'nulo_max': 1, 'p_emp': 3}).to_dict('records')
+            st1 = day_cluster_mc(t0, lambda tt, gp=g: distinct_subs_hit(gp, tt))
+            st2 = day_cluster_mc(t0, lambda tt, gp=g: bin2m_mass_hit(gp, tt))
+            en.append(dict(reg=reg, minuc=minuc, grupo=g, n=st1['n'], n_dias=st1['n_dias'],
+                           hit=st1['obs_h'], pct=st1['pct'], nulo=st1['nulo'], nulo_max=st1['nulo_max'],
+                           p_emp=st1['p_emp'], nulo_mc=st1['nulo_mc'], p_mc=st1['p_mc'],
+                           hit_bin2m=st2['obs_h'], pct_bin2m=round(st2['pct'], 1),
+                           nulo_bin2m_mc=st2['nulo_mc'], p_bin2m_mc=st2['p_mc']))
+EN = pd.DataFrame(en)
 
-# varredura de defasagem (-2 a +2 h), >= 500 UC
+# varredura de defasagem (-2 a +2 h), >= 500 UC (assinantes distintos >= 10)
 var = []
 for reg in ['A', 'B']:
     o = O0[(O0.reg == reg) & (O0.uc >= 500)]
     for lag in [-2, -1, 0, 1, 2]:
         t0 = o.ini.values + np.timedelta64(lag, 'h')
-        var.append(dict(reg=reg, defasagem_h=lag, **{g: int((cnt(ts[g], t0) >= THR).sum()) for g in ['C1', 'C2']}, n=len(o)))
+        var.append(dict(reg=reg, defasagem_h=lag, **{g: int(distinct_subs_hit(g, t0).sum()) for g in ['C1', 'C2']}, n=len(o)))
 R['fuso_varredura'] = var
 
-cA = cnt(ts['C1'], O[(O.reg == 'A') & (O.uc >= 500)].ini.values, -15, 10)
-R['janela_A_-15_10'] = dict(hit=int((cA >= THR).sum()), n=len(cA))
 oA = O[(O.reg == 'A') & (O.uc >= 500)]
+R['janela_A_-15_10'] = dict(hit=int(distinct_subs_hit('C1', oA.ini.values, -15, 10).sum()), n=len(oA))
 r500 = EN[(EN.reg == 'A') & (EN.minuc == 500) & (EN.grupo == 'C1')].iloc[0]
 R['go500_binom_p'] = float(binomtest(int(r500.hit), int(r500.n), r500.nulo / 100, alternative='greater').pvalue)
 rb = EN[(EN.reg == 'B') & (EN.minuc == 500) & (EN.grupo == 'C1')].iloc[0]
@@ -288,14 +357,14 @@ cov = {}
 for reg in ['A', 'B']:
     for g in ['C1', 'C2', 'ambos']:
         Eg = E[E.grupo == g]; mm = ev_match(Eg, O[O.reg == reg])
-        cov[f'{reg}_{g}'] = dict(eventos=int(mm.sum()), de=len(Eg), pct_assin=round(100 * Eg.n[mm].sum() / Eg.n.sum(), 1))
+        cov[f'{reg}_{g}'] = dict(eventos=int(mm.sum()), de=len(Eg), pct_volume_picos=round(100 * Eg.n[mm].sum() / Eg.n.sum(), 1))
 R['energia_cobertura'] = cov
 
-# Detalhamento dos 6 registros de B >= 500 UC que coincidem com >= 10 quedas de C2
+# Detalhamento dos 6 registros de B >= 500 UC que coincidem com >= 10 assinantes distintos de C2
 oB500 = O[(O.reg == 'B') & (O.uc >= 500)].copy()
-oB500['c2_quedas'] = cnt(ts['C2'], oB500.ini.values)
-oB500['c1_quedas'] = cnt(ts['C1'], oB500.ini.values)
-b_hits = oB500[oB500.c2_quedas >= THR]
+oB500['c2_assin'] = distinct_subs_cnt('C2', oB500.ini.values)
+oB500['c1_assin'] = distinct_subs_cnt('C1', oB500.ini.values)
+b_hits = oB500[oB500.c2_assin >= THR]
 R['energia_episodios_B_C2'] = {
     'registros_aneel': int(len(b_hits)),
     'episodios_distintos': int(b_hits.ini.nunique()),
@@ -330,47 +399,76 @@ R['chuva'] = chuva
 
 # ---------------------------------------------------------------- descargas atmosféricas (GOES-16 GLM)
 L = pd.read_csv(os.path.join(D, 'raios_glm_2022H1.csv'), parse_dates=['hora'])
+L_rad = {rad: np.sort(L[L.dist_km <= rad].hora.values) for rad in [25, 50]}
 def com_raio(times, rad, a=-30, b=5):
-    tt = np.sort(L[L.dist_km <= rad].hora.values); t = np.asarray(times, dtype='datetime64[ns]')
-    return (np.searchsorted(tt, t + np.timedelta64(b, 'm')) - np.searchsorted(tt, t + np.timedelta64(a, 'm'))) > 0
+    tt = L_rad[rad]; t = np.asarray(times, dtype='datetime64[ns]')
+    return ((np.searchsorted(tt, t + np.timedelta64(b, 'm')) - np.searchsorted(tt, t + np.timedelta64(a, 'm'))) > 0).astype(np.int8)
 
 rai = {'flashes_25km': int((L.dist_km <= 25).sum()), 'flashes_50km': len(L)}
 for rad in [25, 50]:
     for g in ['C1', 'C2', 'ambos', 'todos']:
         t = (E if g == 'todos' else E[E.grupo == g]).t.values
-        obs_arr = com_raio(t, rad); obs = obs_arr.mean(); obs_h = int(obs_arr.sum())
-        nul = []
-        for k in SH:
-            tsh = t + np.timedelta64(k, 'D'); tsh = tsh[dentro(tsh)]; nul.append(com_raio(tsh, rad).mean())
-        hm = []
-        for ti in t:
-            cand = np.array([ti + np.timedelta64(k, 'D') for k in SH])
-            cand = cand[dentro(cand)]
-            hm.append(com_raio(cand, rad).astype(np.int8))
-        mc_mean, mc_p = mc_perm_test(hm, obs_h)
-        rai[f'{g}_{rad}km'] = dict(n=len(t), obs=100 * obs, nulo=100 * np.mean(nul), nulo_max=100 * np.max(nul),
-                                   p_emp=(1 + sum(v >= obs for v in nul)) / (1 + len(nul)),
-                                   nulo_mc=round(mc_mean, 2), p_mc=round(mc_p, 5))
+        st_win = day_cluster_mc(t, lambda tt, r=rad: com_raio(tt, r, -30, 5))
+        st_ant = day_cluster_mc(t, lambda tt, r=rad: com_raio(tt, r, -30, 0))
+        rai[f'{g}_{rad}km'] = dict(n=st_win['n'], n_dias=st_win['n_dias'], hit=st_win['obs_h'],
+                                   obs=st_win['pct'], nulo=st_win['nulo'], nulo_max=st_win['nulo_max'],
+                                   p_emp=st_win['p_emp'], nulo_mc=st_win['nulo_mc'], p_mc=st_win['p_mc'],
+                                   hit_ant=st_ant['obs_h'], obs_ant=round(st_ant['pct'], 1),
+                                   nulo_ant_mc=st_ant['nulo_mc'], p_ant_mc=st_ant['p_mc'])
+
+# Correções de Holm e Benjamini-Hochberg sobre todos os 20 testes primários da QP2 (12 energia + 8 relâmpagos)
+def holm_adjust(pvals):
+    pv = np.asarray(pvals, float); m = len(pv); order = np.argsort(pv)
+    out = np.empty(m)
+    for rank, idx in enumerate(order): out[idx] = min(1.0, (m - rank) * pv[idx])
+    for i in range(1, m): out[order[i]] = max(out[order[i]], out[order[i - 1]])
+    return out
+
+def bh_adjust(pvals):
+    pv = np.asarray(pvals, float); m = len(pv); order = np.argsort(pv)
+    out = np.empty(m)
+    for rank, idx in enumerate(order): out[idx] = min(1.0, m / (rank + 1) * pv[idx])
+    for i in range(m - 2, -1, -1): out[order[i]] = min(out[order[i]], out[order[i + 1]])
+    return out
+
+mt_keys = [('energia', i) for i in range(len(EN))] + [('raios', f'{g}_{rad}km') for rad in [25, 50] for g in ['C1', 'C2', 'ambos', 'todos']]
+mt_p = [EN.loc[idx, 'p_mc'] if kind == 'energia' else rai[idx]['p_mc'] for kind, idx in mt_keys]
+mt_holm = holm_adjust(mt_p); mt_bh = bh_adjust(mt_p)
+EN['p_holm'] = 1.0; EN['p_bh'] = 1.0
+mt_summary = []
+for (kind, idx), p_raw, ph, pb in zip(mt_keys, mt_p, mt_holm, mt_bh):
+    ph_r = round(float(ph), 5); pb_r = round(float(pb), 5)
+    if kind == 'energia':
+        EN.loc[idx, 'p_holm'] = ph_r; EN.loc[idx, 'p_bh'] = pb_r
+        nm = f"energia_{EN.loc[idx,'reg']}_{EN.loc[idx,'minuc']}_{EN.loc[idx,'grupo']}"
+    else:
+        rai[idx]['p_holm'] = ph_r; rai[idx]['p_bh'] = pb_r
+        nm = f"raios_{idx}"
+    mt_summary.append(dict(teste=nm, p_mc=round(float(p_raw), 5), p_holm=ph_r, p_bh=pb_r))
+
+EN.to_csv(os.path.join(OUT, 'energia.csv'), index=False)
+R['energia'] = EN.round({'pct': 1, 'nulo': 1, 'nulo_max': 1, 'p_emp': 3}).to_dict('records')
+R['qp2_multiplos_testes'] = mt_summary
 
 for reg in ['A', 'B']:
     o = O[(O.reg == reg) & (O.uc >= 500)]; ds = o.fato.str.contains('descarga', case=False, na=False).values
-    h = com_raio(o.ini.values, 25, -60, 5)
-    h50 = com_raio(o.ini.values, 50, -60, 5)
+    h = com_raio(o.ini.values, 25, -60, 5) > 0
+    h50 = com_raio(o.ini.values, 50, -60, 5) > 0
     rai[f'aneel_{reg}'] = dict(n=len(o), com_raio=int(h.sum()), descarga=int(ds.sum()), descarga_com_raio=int(h[ds].sum()), outras_com_raio=int(h[~ds].sum()),
                                descarga_com_raio_50km=int(h50[ds].sum()),
                                descarga_dia_sem_raio_50km=int(sum(not (L.hora.dt.normalize() == pd.Timestamp(t).normalize()).any() for t in o.ini.values[ds])))
 
 mA = ev_match(E[E.grupo == 'C1'], O[O.reg == 'A'], minuc=500)
-rai['c1_eventos_energiaA'] = int(mA.sum()); rai['c1_eventos_energiaA_com_raio'] = int(com_raio(E[E.grupo == 'C1'].t.values[mA], 25).sum())
+rai['c1_eventos_energiaA'] = int(mA.sum()); rai['c1_eventos_energiaA_com_raio'] = int((com_raio(E[E.grupo == 'C1'].t.values[mA], 25) > 0).sum())
 
 for g in ['C1', 'C2']:
-    Eg = E[E.grupo == g]; en_m = ev_match(Eg, O[O.reg == 'A']) | ev_match(Eg, O[O.reg == 'B']); ra = com_raio(Eg.t.values, 25)
+    Eg = E[E.grupo == g]; en_m = ev_match(Eg, O[O.reg == 'A']) | ev_match(Eg, O[O.reg == 'B']); ra = com_raio(Eg.t.values, 25) > 0
     rai[f'composicao_{g}'] = dict(de=len(Eg), energia=int(en_m.sum()), so_raio=int((ra & ~en_m).sum()), nenhum=int((~ra & ~en_m).sum()),
-                                  pct_assin_so_raio=round(100 * Eg.n[ra & ~en_m].sum() / Eg.n.sum(), 1))
+                                  pct_volume_picos_so_raio=round(100 * Eg.n[ra & ~en_m].sum() / Eg.n.sum(), 1))
     esp = []
     for k in SH:
         tsh = Eg.t.values + np.timedelta64(k, 'D'); ok = dentro(tsh)
-        esp.append(int((com_raio(tsh[ok], 25) & ~en_m[ok]).sum()) * len(Eg) / ok.sum())
+        esp.append(int(((com_raio(tsh[ok], 25) > 0) & ~en_m[ok]).sum()) * len(Eg) / ok.sum())
     rai[f'composicao_{g}']['so_raio_esperado'] = round(float(np.mean(esp)), 1)
 
 rai['flashes_25km_13a18h_pct'] = round(100 * L[L.dist_km <= 25].hora.dt.hour.between(13, 18).mean(), 1)
@@ -385,7 +483,7 @@ rel_ev = {}
 for g in ['C1', 'C2']:
     Eg = E[E.grupo == g].copy()
     en_m = ev_match(Eg, O[O.reg == 'A']) | ev_match(Eg, O[O.reg == 'B'])
-    ra_m = com_raio(Eg.t.values, 25)
+    ra_m = com_raio(Eg.t.values, 25) > 0
     for cname, mask in [('energia', en_m), ('so_raio', ra_m & ~en_m), ('nenhum', ~ra_m & ~en_m)]:
         idx_e = Eg.index[mask]
         meds = ev_med_rel.reindex(idx_e).dropna()
@@ -422,7 +520,7 @@ with open(os.path.join(OUT, 'tab_qp3.tex'), 'w', encoding='utf-8') as f:
     f.write('\\hline\n\\end{tabular}\n')
 
 with open(os.path.join(OUT, 'tab_energia.tex'), 'w', encoding='utf-8') as f:
-    f.write('\\begin{tabular}{llrrr}\n\\hline\nMunicípio & Grupo & Interrupções & Com $\\geq$10 quedas & Nulo (média / máx.) \\\\\n\\hline\n')
+    f.write('\\begin{tabular}{llrrr}\n\\hline\nMunicípio & Grupo & Interrupções & Com $\\geq$10 assin. & Nulo (média / máx.) \\\\\n\\hline\n')
     for r in EN[EN.minuc == 500].itertuples():
         nm = 'A (conjunto exclusivo)' if r.reg == 'A' else 'B (conjuntos regionais)'
         f.write(f'{nm} & {r.grupo} & {r.n} & {r.hit} ({f1(r.pct)}\\%) & {f1(r.nulo)}\\% / {f1(r.nulo_max)}\\% \\\\\n')
@@ -444,7 +542,7 @@ draw_box(0.08, 1.25, 1.72, 1.1, 'Relatórios PPPoE\n(6 meses, PDF)')
 draw_box(2.20, 1.25, 1.82, 1.1, 'Extração local\ne verificação\n(totais de rodapé)')
 draw_box(4.42, 1.25, 1.92, 1.1, 'Pseudonimização\ne separação de\nrotinas (00:30, 05:00)')
 draw_box(6.82, 2.52, 1.78, 0.92, 'QP1: massa\n× individuais', fc='#e6f2fa', ec=C_BLUE)
-draw_box(6.82, 1.34, 1.78, 0.92, 'QP2: origem das\nquedas em massa', fc='#e6f2fa', ec=C_BLUE)
+draw_box(6.82, 1.34, 1.78, 0.92, 'QP2: energia,\nchuva e raios', fc='#e6f2fa', ec=C_BLUE)
 draw_box(6.82, 0.16, 1.78, 0.92, 'QP3: persistência\nsob orçamento K', fc='#e6f2fa', ec=C_BLUE)
 draw_box(9.00, 1.34, 1.30, 0.92, 'ANEEL,\nINMET,\nGOES-16', fc='#fdf0e6', ec=C_ORANGE, ls='--')
 draw_box(9.00, 0.16, 1.30, 0.92, 'Validação\nt → t+1', fc='#fdf0e6', ec=C_ORANGE, ls='--')
