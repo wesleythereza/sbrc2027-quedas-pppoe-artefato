@@ -6,7 +6,7 @@ Uso: python3 codigo/pipeline.py   (a partir da raiz do artefato)
 import os, sys, json
 import numpy as np, pandas as pd
 from collections import Counter
-from scipy.stats import spearmanr, fisher_exact, binomtest, mannwhitneyu, t as tdist
+from scipy.stats import spearmanr, fisher_exact, binomtest, mannwhitneyu, poisson, t as tdist
 from scipy.optimize import minimize
 from sklearn.ensemble import IsolationForest
 from sklearn.linear_model import LogisticRegression
@@ -487,6 +487,28 @@ sub_grp_first = S.groupby('assinante').grupo.first()
 q3_4p['frac_C2_base_pct'] = round(100.0 * float((sub_grp_first == 'C2').mean()), 1)
 q3_4p['frac_C2_dias10_media_pct'] = round(100.0 * float(np.mean([(sub_grp_first.loc[FE[m][FE[m].days >= 10].index] == 'C2').mean() for m in range(1, 7)])), 1)
 R['qp3_4pares_unificado'] = q3_4p
+
+# Sensibilidade M1: QP3 excluindo assinantes-mês com reconexão mediana individual >= 4 h (desligamento voluntário)
+med_ind_ms = d_ind.groupby(['m', 'assinante']).religamento_s.median()
+q3_f4_rows = {det: [] for det in ['persistencia', 'logreg', 'contagem', 'iforest_5vars']}
+for m in range(2, 6):
+    vol_t = {s for (mm, s), v in med_ind_ms.items() if mm == m and v >= 14400}
+    vol_t1 = {s for (mm, s), v in med_ind_ms.items() if mm == m + 1 and v >= 14400}
+    vol_tr = {s for (mm, s), v in med_ind_ms.items() if mm == m - 1 and v >= 14400}
+    U_tr = [s for s in np.intersect1d(act[m - 1], act[m]) if s not in vol_tr]
+    X_tr = np.log1p(FE[m - 1].loc[U_tr][COLS6].values)
+    y_tr = np.array([1 if (FE[m].loc[s, 'days'] >= 10 and s not in vol_t) else 0 for s in U_tr])
+    U_te = [s for s in np.intersect1d(act[m], act[m + 1]) if s not in vol_t]
+    F_te = FE[m].loc[U_te]; Fn_te = FE[m + 1].loc[U_te]
+    Td_f = {s for s in Fn_te[Fn_te.days >= 10].index if s not in vol_t1}
+    pvd_f = len(Td_f) / len(U_te)
+    sc_f = StandardScaler().fit(X_tr)
+    p_lr_f = pd.Series(LogisticRegression(max_iter=1000).fit(sc_f.transform(X_tr), y_tr).predict_proba(sc_f.transform(np.log1p(F_te[COLS6].values)))[:, 1], index=U_te)
+    for det in q3_f4_rows:
+        A_f = list(p_lr_f.sort_values(ascending=False, kind='stable').index[:K_MAIN]) if det == 'logreg' else detect(F_te, K_MAIN, det)
+        hd_f = sum(s in Td_f for s in A_f)
+        q3_f4_rows[det].append((hd_f / K_MAIN, (hd_f / K_MAIN) / pvd_f))
+R['qp3_filtro_4h'] = {det: dict(prec=round(float(np.mean([x[0] for x in vals])), 3), lift=round(float(np.mean([x[1] for x in vals])), 2)) for det, vals in q3_f4_rows.items()}
 R['qp3_robustez'] = rob
 
 # ---------------------------------------------------------------- QP2 energia (ANEEL) + Monte Carlo em blocos diários (B=10.000)
@@ -697,6 +719,16 @@ EN.to_csv(os.path.join(OUT, 'energia.csv'), index=False)
 R['energia'] = EN.round({'pct': 1, 'nulo': 1, 'nulo_max': 1, 'p_emp': 3}).to_dict('records')
 R['qp2_multiplos_testes'] = mt_summary
 
+# Família primária única e pré-definida de 8 testes (4 energia >=500 UCs + 4 relâmpagos <=25 km), Holm apenas (G4)
+prim8_keys = [('energia', int(EN[(EN.reg == reg) & (EN.minuc == 500) & (EN.grupo == g)].index[0])) for reg in ['A', 'B'] for g in ['C1', 'C2']] + [('raios', f'{g}_25km') for g in ['C1', 'C2', 'ambos', 'todos']]
+prim8_p = [EN.loc[idx, 'p_mc'] if kind == 'energia' else rai[idx]['p_mc'] for kind, idx in prim8_keys]
+prim8_h = holm_adjust(prim8_p)
+R['qp2_familia_primaria_8'] = [
+    dict(teste=(f"energia_{EN.loc[idx,'reg']}_500_{EN.loc[idx,'grupo']}" if kind == 'energia' else f"raios_{idx}"),
+         p_mc=round(float(pr), 5), p_holm8=round(float(ph), 5), rejeita_5pct=bool(ph < 0.05))
+    for (kind, idx), pr, ph in zip(prim8_keys, prim8_p, prim8_h)
+]
+
 for reg in ['A', 'B']:
     o = O[(O.reg == reg) & (O.uc >= 500)]; ds = o.fato.str.contains('descarga', case=False, na=False).values
     h = com_raio(o.ini.values, 25, -60, 5) > 0
@@ -832,16 +864,28 @@ def _block_mc_cov(sub_df, hit_fn):
     sim_dr = pad_dr[np.arange(len(udays)), idx].sum(axis=1)
     exc_ev_p = 100.0 * (obs_ev - sim_ev) / tot_ev
     exc_dr_p = 100.0 * (obs_dr - sim_dr) / tot_dr
+    # Cluster bootstrap por dia sobre (obs - nulo_dia) para IC 95% amostral (M2)
+    obs_d_ev = np.array([int(obs_m[days == ud].sum()) for ud in udays], dtype=np.float64)
+    obs_d_dr = np.array([float((obs_m[days == ud] * w_dr[days == ud]).sum()) for ud in udays], dtype=np.float64)
+    tot_d_ev = np.array([int((days == ud).sum()) for ud in udays], dtype=np.float64)
+    tot_d_dr = np.array([float(w_dr[days == ud].sum()) for ud in udays], dtype=np.float64)
+    nul_d_ev = np.array([float(ve.mean()) for ve in ev_l], dtype=np.float64)
+    nul_d_dr = np.array([float(vd.mean()) for vd in dr_l], dtype=np.float64)
+    bi_d = rng_g1.integers(0, len(udays), size=(B_MC, len(udays)))
+    b_exc_ev = 100.0 * (obs_d_ev[bi_d].sum(axis=1) - nul_d_ev[bi_d].sum(axis=1)) / np.maximum(1.0, tot_d_ev[bi_d].sum(axis=1))
+    b_exc_dr = 100.0 * (obs_d_dr[bi_d].sum(axis=1) - nul_d_dr[bi_d].sum(axis=1)) / np.maximum(1.0, tot_d_dr[bi_d].sum(axis=1))
     return dict(
         obs_ev=obs_ev, obs_ev_pct=round(100.0 * obs_ev / tot_ev, 1),
         nulo_ev=round(float(sim_ev.mean()), 1), nulo_ev_pct=round(100.0 * float(sim_ev.mean()) / tot_ev, 1),
         excesso_ev_pct=round(float(exc_ev_p.mean()), 1),
         excesso_ev_ic95=[round(float(np.percentile(exc_ev_p, 2.5)), 1), round(float(np.percentile(exc_ev_p, 97.5)), 1)],
+        excesso_ev_boot_ic95=[round(float(np.percentile(b_exc_ev, 2.5)), 1), round(float(np.percentile(b_exc_ev, 97.5)), 1)],
         af_ev_pct=round(100.0 * (obs_ev - float(sim_ev.mean())) / max(1, obs_ev), 1),
         obs_dr=obs_dr, obs_dr_pct=round(100.0 * obs_dr / tot_dr, 1),
         nulo_dr_pct=round(100.0 * float(sim_dr.mean()) / tot_dr, 1),
         excesso_dr_pct=round(float(exc_dr_p.mean()), 1),
         excesso_dr_ic95=[round(float(np.percentile(exc_dr_p, 2.5)), 1), round(float(np.percentile(exc_dr_p, 97.5)), 1)],
+        excesso_dr_boot_ic95=[round(float(np.percentile(b_exc_dr, 2.5)), 1), round(float(np.percentile(b_exc_dr, 97.5)), 1)],
         af_dr_pct=round(100.0 * (obs_dr - float(sim_dr.mean())) / max(1, obs_dr), 1),
     )
 
@@ -914,7 +958,115 @@ for lbl_g3, sub_g3 in [('todos', E_day), ('C1', E_day[E_day.grupo == 'C1']), ('C
         intradiario_13a19h_p=round(float((1 + (s6 >= obs_a).sum()) / (1 + B_MC)), 5),
     )
 rai['teste_condicional_dias_tempestade'] = cond_storm
+
+# Excesso líquido sobre o nulo condicional entre os 75 dias de tempestade (com prioridade ANEEL e bootstrap por dia) (G3/M2)
+exc_sd = {}
+rng_sd_b = np.random.default_rng(42)
+for grp_k in ['total', 'C2']:
+    sub_g = E_day if grp_k == 'total' else E_day[E_day.grupo == grp_k]
+    tot_e_g = len(sub_g); tot_d_g = float(sub_g.drops.sum())
+    ud_all = np.sort(sub_g.day.unique())
+    aneel_m_g = sub_g.aneel_any.values.astype(bool)
+    glm_m_g = sub_g.glm25.values.astype(bool)
+    solo_obs_g = glm_m_g & ~aneel_m_g
+    # Nulo esperado de só-relâmpago por dia: zero em dias sem tempestade; média sobre os 75 dias de tempestade nos dias com tempestade
+    obs_solo_d_ev, obs_solo_d_dr, nul_solo_d_ev, nul_solo_d_dr, tot_d_ev_s, tot_d_dr_s = [], [], [], [], [], []
+    storm_set_g = set(storm_days)
+    for ud in ud_all:
+        sm = sub_g[sub_g.day == ud]
+        tot_d_ev_s.append(len(sm)); tot_d_dr_s.append(float(sm.drops.sum()))
+        so_m = (sm.glm25.values & ~sm.aneel_any.values)
+        obs_solo_d_ev.append(int(so_m.sum())); obs_solo_d_dr.append(float(sm.drops.values[so_m].sum()))
+        if ud not in storm_set_g:
+            nul_solo_d_ev.append(0.0); nul_solo_d_dr.append(0.0)
+        else:
+            no_an = sm[~sm.aneel_any]
+            if len(no_an) == 0:
+                nul_solo_d_ev.append(0.0); nul_solo_d_dr.append(0.0)
+            else:
+                em_v = no_an['mod'].values; dr_v = no_an.drops.values.astype(float)
+                he_list, hd_list = [], []
+                for sd_k in storm_days:
+                    fm_k = fl_by_day[sd_k]
+                    hk = (np.searchsorted(fm_k, em_v + 5) - np.searchsorted(fm_k, em_v - 30)) > 0
+                    he_list.append(float(hk.sum())); hd_list.append(float(dr_v[hk].sum()))
+                nul_solo_d_ev.append(float(np.mean(he_list))); nul_solo_d_dr.append(float(np.mean(hd_list)))
+    obs_solo_d_ev = np.array(obs_solo_d_ev, dtype=float); obs_solo_d_dr = np.array(obs_solo_d_dr, dtype=float)
+    nul_solo_d_ev = np.array(nul_solo_d_ev, dtype=float); nul_solo_d_dr = np.array(nul_solo_d_dr, dtype=float)
+    tot_d_ev_s = np.array(tot_d_ev_s, dtype=float); tot_d_dr_s = np.array(tot_d_dr_s, dtype=float)
+    bi_s = rng_sd_b.integers(0, len(ud_all), size=(B_MC, len(ud_all)))
+    be_s = 100.0 * (obs_solo_d_ev[bi_s].sum(axis=1) - nul_solo_d_ev[bi_s].sum(axis=1)) / np.maximum(1.0, tot_d_ev_s[bi_s].sum(axis=1))
+    bd_s = 100.0 * (obs_solo_d_dr[bi_s].sum(axis=1) - nul_solo_d_dr[bi_s].sum(axis=1)) / np.maximum(1.0, tot_d_dr_s[bi_s].sum(axis=1))
+    exc_so_ev = round(100.0 * float((obs_solo_d_ev.sum() - nul_solo_d_ev.sum()) / tot_e_g), 1)
+    exc_so_dr = round(100.0 * float((obs_solo_d_dr.sum() - nul_solo_d_dr.sum()) / tot_d_g), 1)
+    an_exc_ev = cov_nulo['aneel'][grp_k]['excesso_ev_pct']
+    an_exc_dr = cov_nulo['aneel'][grp_k]['excesso_dr_pct']
+    exc_sd[grp_k] = dict(
+        so_relamp_nulo_ev=round(float(nul_solo_d_ev.sum()), 1),
+        so_relamp_nulo_ev_pct=round(100.0 * float(nul_solo_d_ev.sum() / tot_e_g), 1),
+        so_relamp_nulo_dr_pct=round(100.0 * float(nul_solo_d_dr.sum() / tot_d_g), 1),
+        so_relamp_excesso_ev_pct=exc_so_ev,
+        so_relamp_excesso_ev_boot_ic95=[round(float(np.percentile(be_s, 2.5)), 1), round(float(np.percentile(be_s, 97.5)), 1)],
+        so_relamp_excesso_dr_pct=exc_so_dr,
+        so_relamp_excesso_dr_boot_ic95=[round(float(np.percentile(bd_s, 2.5)), 1), round(float(np.percentile(bd_s, 97.5)), 1)],
+        externos_total_excesso_ev_pct=round(an_exc_ev + exc_so_ev, 1),
+        externos_total_excesso_dr_pct=round(an_exc_dr + exc_so_dr, 1),
+    )
+rai['cobertura_excesso_dias_tempestade'] = exc_sd
 R['raios'] = rai
+
+# Taxa de falsos eventos sob Poisson para grade fixa de 2 min com limiar >= 10 (6.6)
+lam_2m = float((~d.mass).sum()) / (181.0 * 720.0)
+p_pois10 = float(poisson.sf(THR - 1, lam_2m))
+R['qp1_poisson_falso_alarme'] = dict(
+    lambda_ind_2min=round(lam_2m, 4),
+    p_ge10=float(f'{p_pois10:.3e}'),
+    falsos_blocos_esperados_181d=float(f'{p_pois10 * 181.0 * 720.0:.3e}'),
+)
+
+# Fração de sessões ATIVAS derrubadas e dispersão temporal intra-evento em C2 grande vs C1 grande (G2)
+ev_bounds_df = d[d.mass].groupby(d.loc[d.mass, 'bin'].map(bin_to_eid))['bin'].agg(['min', 'max'])
+S_c2_act = S[S.grupo == 'C2'][['assinante', 'inicio', 'fim']].copy()
+S_c1_act = S[S.grupo == 'C1'][['assinante', 'inicio', 'fim']].copy()
+c2_act_rows = []
+for eid_i, row_e in E_day[(E_day.grupo == 'C2') & (E_day.n >= 300)].iterrows():
+    t0_e = ev_bounds_df.loc[eid_i, 'min']; t1_e = ev_bounds_df.loc[eid_i, 'max'] + pd.Timedelta(minutes=2)
+    act_s = set(S_c2_act.loc[(S_c2_act.inicio <= t0_e) & (S_c2_act.fim >= t0_e), 'assinante'])
+    sub_dm = dm_all[(dm_all.eid0 == eid_i) & (dm_all.grupo == 'C2')]
+    drp_s = set(sub_dm.assinante)
+    surv_s = set(S_c2_act.loc[(S_c2_act.inicio <= t0_e) & (S_c2_act.fim >= t1_e), 'assinante'])
+    vc_f = sub_dm.fim.value_counts()
+    c2_act_rows.append(dict(
+        eid=int(eid_i), n=int(row_e.n), ativas=len(act_s), sobreviventes=len(surv_s),
+        frac_ativas=len(act_s & drp_s) / max(1, len(act_s)),
+        top1_min=float(vc_f.iloc[0] / len(sub_dm)),
+        top2_min=float(vc_f.iloc[:2].sum() / len(sub_dm)),
+        is_nas_reboot=bool(row_e.nas_reboot >= 10),
+    ))
+df_c2a = pd.DataFrame(c2_act_rows)
+df_c2a_lc = df_c2a[~df_c2a.is_nas_reboot]
+c1_act_fracs = []
+for eid_i, row_e in E_day[(E_day.grupo == 'C1') & (E_day.n >= 300)].iterrows():
+    t0_e = ev_bounds_df.loc[eid_i, 'min']
+    act_s = set(S_c1_act.loc[(S_c1_act.inicio <= t0_e) & (S_c1_act.fim >= t0_e), 'assinante'])
+    drp_s = set(dm_all.loc[(dm_all.eid0 == eid_i) & (dm_all.grupo == 'C1'), 'assinante'])
+    c1_act_fracs.append(len(act_s & drp_s) / max(1, len(act_s)))
+R['c2_sessoes_ativas_e_dispersao'] = dict(
+    C2_n300_total=int(len(df_c2a)),
+    C2_n300_ativas_med=round(float(df_c2a.ativas.median()), 1),
+    C2_n300_frac_ativas_med_pct=round(100.0 * float(df_c2a.frac_ativas.median()), 1),
+    C2_n300_frac_ativas_iqr_pct=[round(100.0 * float(df_c2a.frac_ativas.quantile(0.25)), 1), round(100.0 * float(df_c2a.frac_ativas.quantile(0.75)), 1)],
+    C2_n300_frac_ativas_min_pct=round(100.0 * float(df_c2a.frac_ativas.min()), 1),
+    C2_n300_ge95_count=int((df_c2a.frac_ativas >= 0.95).sum()),
+    C2_n300_lc_sobreviventes_med=round(float(df_c2a_lc.sobreviventes.median()), 1),
+    C2_n300_top1_min_med_pct=round(100.0 * float(df_c2a.top1_min.median()), 1),
+    C2_n300_top2_min_med_pct=round(100.0 * float(df_c2a.top2_min.median()), 1),
+    C2_nas_reboot_ativas=int(df_c2a[df_c2a.is_nas_reboot].ativas.iloc[0]),
+    C2_nas_reboot_sobreviventes=int(df_c2a[df_c2a.is_nas_reboot].sobreviventes.iloc[0]),
+    C1_n300_count=int(len(c1_act_fracs)),
+    C1_n300_frac_ativas_med_pct=round(100.0 * float(np.median(c1_act_fracs)), 1),
+    C1_n300_frac_ativas_iqr_pct=[round(100.0 * float(np.quantile(c1_act_fracs, 0.25)), 1), round(100.0 * float(np.quantile(c1_act_fracs, 0.75)), 1)],
+)
 
 # Tempo de reconexão por origem do evento em massa (com IQR) (M2)
 d_mass = d[d.mass & d.religamento_s.notna() & (d.religamento_s >= 0)].copy()
