@@ -2835,6 +2835,56 @@
   "B_C2_episodios_nulo_mc_pct": 0.95,
   "B_C2_episodios_p_mc": 0.0106
  },
+ "qp2_familia_primaria_8_episodio": [
+  {
+   "teste": "energia_A_500_C1",
+   "p_mc": 0.0001,
+   "p_holm8": 0.0008,
+   "rejeita_5pct": true
+  },
+  {
+   "teste": "energia_A_500_C2",
+   "p_mc": 1.0,
+   "p_holm8": 1.0,
+   "rejeita_5pct": false
+  },
+  {
+   "teste": "energia_B_500_C1",
+   "p_mc": 0.0001,
+   "p_holm8": 0.0008,
+   "rejeita_5pct": true
+  },
+  {
+   "teste": "energia_B_500_C2",
+   "p_mc": 0.0106,
+   "p_holm8": 0.0318,
+   "rejeita_5pct": true
+  },
+  {
+   "teste": "raios_C1_25km",
+   "p_mc": 0.0001,
+   "p_holm8": 0.0008,
+   "rejeita_5pct": true
+  },
+  {
+   "teste": "raios_C2_25km",
+   "p_mc": 0.0001,
+   "p_holm8": 0.0008,
+   "rejeita_5pct": true
+  },
+  {
+   "teste": "raios_ambos_25km",
+   "p_mc": 0.10189,
+   "p_holm8": 0.20378,
+   "rejeita_5pct": false
+  },
+  {
+   "teste": "raios_todos_25km",
+   "p_mc": 0.0001,
+   "p_holm8": 0.0008,
+   "rejeita_5pct": true
+  }
+ ],
  "c2_sessoes_ativas_e_dispersao": {
   "C2_n300_total": 57,
   "C2_n300_ativas_med": 456.0,
@@ -2869,6 +2919,16 @@
     "ativos": 10,
     "cairam": 1
    }
+  },
+  "C2_episodio_B_exclusivo_0303": {
+   "inicio": "2022-03-03 14:02:00",
+   "ativas": 468,
+   "derrubadas": 453,
+   "rec_med_s": 115.0,
+   "rec_p10_s": 42.0,
+   "rec_p90_s": 220.0,
+   "ativos": 11,
+   "cairam": 0
   },
   "C2_n300_lc_rec_intra_p10_s": 41.0,
   "C2_n300_lc_rec_intra_p50_s": 107.5,

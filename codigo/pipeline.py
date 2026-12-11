@@ -1048,7 +1048,7 @@ for tt_b in ob500_st:
     if not ep_b500 or (tt_b - ep_b500[-1]) > np.timedelta64(30, 'm'):
         ep_b500.append(tt_b)
 ep_b500 = np.array(ep_b500, dtype='datetime64[ns]')
-# Usa o mesmo critério da Tabela 4 (>=10 assinantes distintos de C2 em [-5, +30) min)
+# Usa o mesmo critério da Tabela 4 (>=10 assinantes distintos de C2 em [-5, +10] min)
 st_bc2_ep = day_cluster_mc(ep_b500, lambda tt: distinct_subs_hit('C2', tt))
 R['qp2_energia_contraste_e_episodios'] = dict(
     fisher_A_C1_vs_C2_p=float(f'{p_fish_a:.3e}'),
@@ -1059,6 +1059,15 @@ R['qp2_energia_contraste_e_episodios'] = dict(
     B_C2_episodios_nulo_mc_pct=st_bc2_ep['nulo_mc'],
     B_C2_episodios_p_mc=st_bc2_ep['p_mc'],
 )
+# Família primária de 8 testes substituindo B-C2 por p_mc por episódio (N2)
+prim8_p_ep = [st_bc2_ep['p_mc'] if (kind == 'energia' and EN.loc[idx, 'reg'] == 'B' and EN.loc[idx, 'grupo'] == 'C2') else pr
+              for (kind, idx), pr in zip(prim8_keys, prim8_p)]
+prim8_h_ep = holm_adjust(prim8_p_ep)
+R['qp2_familia_primaria_8_episodio'] = [
+    dict(teste=(f"energia_{EN.loc[idx,'reg']}_500_{EN.loc[idx,'grupo']}" if kind == 'energia' else f"raios_{idx}"),
+         p_mc=round(float(pr), 5), p_holm8=round(float(ph), 5), rejeita_5pct=bool(ph < 0.05))
+    for (kind, idx), pr, ph in zip(prim8_keys, prim8_p_ep, prim8_h_ep)
+]
 
 # Fração de sessões ATIVAS derrubadas, sobreviventes persistentes e dispersão intra-evento em C2 grande vs C1 grande (G1/G2)
 ev_bounds_df = d[d.mass].groupby(d.loc[d.mass, 'bin'].map(bin_to_eid))['bin'].agg(['min', 'max'])
@@ -1110,6 +1119,19 @@ def _check_pers_in_eid(eid_k):
 pers_nr = _check_pers_in_eid(nas_reboot_eid) if nas_reboot_eid is not None else {}
 b500_eids = E_day.index[E_day.grupo.isin(['C2', 'ambos']) & ev_match(E_day, O[O.reg == 'B'], minuc=500)]
 pers_b500 = {str(E_day.loc[ek, 't']): dict(grupo=str(E_day.loc[ek, 'grupo']), **_check_pers_in_eid(ek)) for ek in b500_eids}
+# Assinatura detalhada do único episódio exclusivo de C2 com ANEEL em B (03/03/2022)
+ep0303_info = {}
+for ek in b500_eids:
+    if str(E_day.loc[ek, 'grupo']) == 'C2':
+        t0_k = ev_bounds_df.loc[ek, 'min']
+        act_k = set(S_c2_act.loc[(S_c2_act.inicio <= t0_k) & (S_c2_act.fim >= t0_k), 'assinante'])
+        sub_k = dm_all[(dm_all.eid0 == ek) & (dm_all.grupo == 'C2')]
+        rel_k = sub_k.religamento_s.dropna(); rel_k = rel_k[rel_k >= 0]
+        ep0303_info = dict(
+            inicio=str(E_day.loc[ek, 't']), ativas=len(act_k), derrubadas=len(act_k & set(sub_k.assinante)),
+            rec_med_s=round(float(np.median(rel_k)), 1), rec_p10_s=round(float(np.percentile(rel_k, 10)), 1),
+            rec_p90_s=round(float(np.percentile(rel_k, 90)), 1), **_check_pers_in_eid(ek),
+        )
 c1_act_fracs = []
 for eid_i, row_e in E_day[(E_day.grupo == 'C1') & (E_day.n >= 300)].iterrows():
     t0_e = ev_bounds_df.loc[eid_i, 'min']
@@ -1129,6 +1151,7 @@ R['c2_sessoes_ativas_e_dispersao'] = dict(
     C2_n300_lc_sobreviventes_ge80_pct=int(len(surv_ge80)),
     C2_n300_lc_pers_no_nas_reboot=pers_nr,
     C2_n300_lc_pers_em_B500=pers_b500,
+    C2_episodio_B_exclusivo_0303=ep0303_info,
     C2_n300_lc_rec_intra_p10_s=round(float(np.median(p10_lc)), 1),
     C2_n300_lc_rec_intra_p50_s=round(float(np.median(p50_lc)), 1),
     C2_n300_lc_rec_intra_p90_s=round(float(np.median(p90_lc)), 1),

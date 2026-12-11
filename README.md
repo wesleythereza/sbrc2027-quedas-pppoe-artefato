@@ -1,32 +1,33 @@
 # Artefato — "O que o relatório PPPoE revela sobre quedas em um provedor regional: energia, relâmpagos e triagem de assinantes instáveis" (SBRC 2027)
 
 **Resumo do artigo.** Cruzar relatórios PPPoE regionais com bases públicas de energia e relâmpagos deixa cerca de dois
-terços do volume coletivo sem excesso externo nos limiares adotados (limite superior robusto à expansão para ANEEL
-≥ 1 UC e GLM 50 km). Em seis meses (283.397 sessões, 1.922 assinantes em duas partições administrativas, C1 e C2, de
-duas cidades conurbadas de até 30 mil habitantes cada), eventos em massa somam 52% das quedas e mais de 99% das quedas
-coletivas (99,4%) e individuais (99,8%) colapsam em `Lost-Carrier`. Descontado o acaso entre o nulo semestral em blocos
-diários e a permutação entre os 75 dias de tempestade, bases externas coincidem além do acaso com 21,3%–23,4% dos
-eventos e 32,1%–36,4% do volume coletivo (além de 0,6% de um único `NAS-Reboot`). Interrupções de energia em A coincidem
-com C1 (14/17 = 82,4%) em contraste com C2 (0/17; Fisher p = 9,8×10⁻⁷), e 6 de 8 testes da família primária pré-definida
-da QP2 rejeitam H0 sob Holm (p_Holm = 0,0008; com B–C2 restrito a 3 episódios, 1 exclusivo de C2). Grandes eventos em C2
-(n ≥ 300) derrubam 97,6% das sessões ativas, quase todas no mesmo minuto (99,8%), preservam um núcleo estável de 11
-sobreviventes (que caem 10/10 no `NAS-Reboot`, mas 0/11, 0/9 e 1/10 nos três episódios de energia em B), espalham a
-reconexão intra-evento de 41 s (P10) a 216 s (P90) e mostram evidência de equivalência na reconexão de 1,8 min em ±15 s
-(Hodges–Lehmann −2,0 s, IC −7,5 a +4,8 s; TOST p = 0,00003; preservada em controle limpo de 11 eventos, p = 0,0017),
-padrão compatível com duas hipóteses concorrentes (elemento comum a jusante do NAS vs. quedas elétricas momentâneas no
-alimentador residencial de C2) e distinto de ANEEL (12,5 min), ramais em C2 (40,7 min) e `NAS-Reboot` (100,4 min). Na
-triagem mensal (4 pares fev–jun, K = 120), persistência iguala regressão logística (lift 8,35; preservado após filtrar
-reconexões ≥ 4 h: 7,55 vs. 7,67).
+terços do volume coletivo (64%–70%, estável sob ANEEL ≥ 1 UC e GLM 50 km) sem excesso externo — o que limita por cima a
+parcela atribuível a causas internas. Em seis meses (283.397 sessões, 1.922 assinantes em duas partições administrativas,
+C1 e C2, de duas cidades conurbadas de até 30 mil habitantes cada), eventos em massa somam 52% das quedas e mais de 99%
+das quedas coletivas (99,4%) e individuais (99,8%) colapsam em `Lost-Carrier`. Descontado o acaso entre o nulo semestral
+em blocos diários e a permutação entre os 75 dias de tempestade, bases externas coincidem além do acaso com 21,3%–23,4%
+dos eventos e 32,1%–36,4% do volume coletivo (além de 0,6% de um único `NAS-Reboot`). Interrupções de energia em A
+coincidem com C1 (14/17 = 82,4%) em contraste com C2 (0/17; Fisher p = 9,8×10⁻⁷), e 6 de 8 testes da família primária
+pré-definida da QP2 rejeitam H0 sob Holm (`p_Holm = 0,0008` por registro; substituindo B–C2 por episódio, `p = 0,0106` e
+`p_Holm = 0,032`, com 2 dos 3 episódios em blecautes regionais). Grandes eventos em C2 (n ≥ 300) derrubam 97,6% das
+sessões ativas, quase todas no mesmo minuto (99,8%), preservam um núcleo estável de 11 sobreviventes (que caem 10/10 no
+`NAS-Reboot`, mas 0/11, 0/9 e 1/10 nos três episódios de energia em B), têm mediana por evento da reconexão de 41 s (P10)
+a 216 s (P90) e reconectam em ≈ 1,8 min (equivalentes em ±15 s com e sem relâmpago: Hodges–Lehmann −2,0 s, IC −7,5 a
++4,8 s, TOST p = 0,00003; preservada em controle limpo de 11 eventos, p = 0,0017), padrão compatível com duas hipóteses
+concorrentes (elemento comum a jusante do NAS vs. quedas elétricas momentâneas no alimentador residencial de C2) e
+distinto de ANEEL (12,5 min), ramais em C2 (40,7 min) e `NAS-Reboot` (100,4 min). Na triagem mensal (4 pares fev–jun,
+K = 120), persistência iguala regressão logística (lift 8,35; preservado após filtrar reconexões ≥ 4 h: 7,55 vs. 7,67).
 
 **Resumo do artefato.** Dados pseudonimizados de sessões PPPoE, recortes sanitizados (Nível 1) das bases públicas
 (ANEEL, INMET, GOES-16 GLM) e um único script, `codigo/pipeline.py`, que gera todos os números, testes de robustez,
-tabelas e figuras em fontes TrueType Type 42 (Times New Roman) (`v3.8`, incluindo sobreviventes persistentes e dispersão
-intra-evento da reconexão em `c2_sessoes_ativas_e_dispersao`, sensibilidade ANEEL ≥ 1 UC + GLM 50 km em
-`cobertura_nulo_excesso`, contraste Fisher A–C1 vs. A–C2 e teste por episódio B–C2 em `qp2_energia_contraste_e_episodios`,
-TOST com controle limpo em `C2_n300_tost_controle_limpo`, família primária única de 8 testes Holm
-`qp2_familia_primaria_8`, sensibilidade QP3 sem reconexões ≥ 4 h `qp3_filtro_4h` e falso alarme Poisson médio e na hora
-de pico `qp1_poisson_falso_alarme`). Na prosa padroniza-se o termo "tempo de reconexão"; a coluna correspondente no CSV
-sanitizado preserva o nome original `religamento_s` por compatibilidade de esquema.
+tabelas e figuras em fontes TrueType Type 42 (Times New Roman) (`v3.9`, incluindo sobreviventes persistentes, assinatura
+do episódio exclusivo de C2 em 03/03 e dispersão intra-evento da reconexão em `c2_sessoes_ativas_e_dispersao`,
+sensibilidade ANEEL ≥ 1 UC + GLM 50 km em `cobertura_nulo_excesso`, contraste Fisher A–C1 vs. A–C2 e teste por episódio
+B–C2 em `qp2_energia_contraste_e_episodios`, família primária de 8 testes Holm por registro (`qp2_familia_primaria_8`) e
+por episódio (`qp2_familia_primaria_8_episodio`), TOST com controle limpo em `C2_n300_tost_controle_limpo`, sensibilidade
+QP3 sem reconexões ≥ 4 h `qp3_filtro_4h` e falso alarme Poisson médio e na hora de pico `qp1_poisson_falso_alarme`). Na
+prosa padroniza-se o termo "tempo de reconexão"; a coluna correspondente no CSV sanitizado preserva o nome original
+`religamento_s` por compatibilidade de esquema.
 
 ## Estrutura do README.md
 Selos considerados · Informações básicas · Dependências · Preocupações com segurança · Instalação · Teste mínimo ·
