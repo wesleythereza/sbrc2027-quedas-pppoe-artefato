@@ -1925,6 +1925,174 @@
     "c2_glm25_pct": 19.2,
     "aneel_A_500": 8
    }
+  },
+  "cobertura_por_gatilho": {
+   "C1": {
+    "eventos": 204,
+    "quedas": 33738,
+    "aneel": {
+     "eventos": 20,
+     "pct_eventos": 9.8,
+     "quedas": 7281,
+     "pct_quedas": 21.6
+    },
+    "so_relampago": {
+     "eventos": 41,
+     "pct_eventos": 20.1,
+     "quedas": 6127,
+     "pct_quedas": 18.2
+    },
+    "nas_reboot": {
+     "eventos": 0,
+     "pct_eventos": 0.0,
+     "quedas": 0,
+     "pct_quedas": 0.0
+    },
+    "sem_gatilho": {
+     "eventos": 143,
+     "pct_eventos": 70.1,
+     "quedas": 20330,
+     "pct_quedas": 60.3
+    }
+   },
+   "C2": {
+    "eventos": 87,
+    "quedas": 28988,
+    "aneel": {
+     "eventos": 1,
+     "pct_eventos": 1.1,
+     "quedas": 472,
+     "pct_quedas": 1.6
+    },
+    "so_relampago": {
+     "eventos": 36,
+     "pct_eventos": 41.4,
+     "quedas": 16297,
+     "pct_quedas": 56.2
+    },
+    "nas_reboot": {
+     "eventos": 1,
+     "pct_eventos": 1.1,
+     "quedas": 458,
+     "pct_quedas": 1.6
+    },
+    "sem_gatilho": {
+     "eventos": 49,
+     "pct_eventos": 56.3,
+     "quedas": 11761,
+     "pct_quedas": 40.6
+    }
+   },
+   "ambos": {
+    "eventos": 27,
+    "quedas": 10363,
+    "aneel": {
+     "eventos": 2,
+     "pct_eventos": 7.4,
+     "quedas": 2264,
+     "pct_quedas": 21.8
+    },
+    "so_relampago": {
+     "eventos": 6,
+     "pct_eventos": 22.2,
+     "quedas": 2206,
+     "pct_quedas": 21.3
+    },
+    "nas_reboot": {
+     "eventos": 0,
+     "pct_eventos": 0.0,
+     "quedas": 0,
+     "pct_quedas": 0.0
+    },
+    "sem_gatilho": {
+     "eventos": 19,
+     "pct_eventos": 70.4,
+     "quedas": 5893,
+     "pct_quedas": 56.9
+    }
+   },
+   "total": {
+    "eventos": 318,
+    "quedas": 73089,
+    "aneel": {
+     "eventos": 23,
+     "pct_eventos": 7.2,
+     "quedas": 10017,
+     "pct_quedas": 13.7
+    },
+    "so_relampago": {
+     "eventos": 83,
+     "pct_eventos": 26.1,
+     "quedas": 24630,
+     "pct_quedas": 33.7
+    },
+    "nas_reboot": {
+     "eventos": 1,
+     "pct_eventos": 0.3,
+     "quedas": 458,
+     "pct_quedas": 0.6
+    },
+    "sem_gatilho": {
+     "eventos": 211,
+     "pct_eventos": 66.4,
+     "quedas": 37984,
+     "pct_quedas": 52.0
+    }
+   }
+  },
+  "teste_condicional_dias_tempestade": {
+   "n_dias_tempestade": 75,
+   "todos": {
+    "eventos_dias_temp": 158,
+    "dias_com_evento": 55,
+    "obs_hits": 88,
+    "obs_pct": 55.7,
+    "entre_dias_temp_nulo_pct": 24.7,
+    "entre_dias_temp_p": 0.0001,
+    "entre_dias_temp_pre_obs_pct": 53.8,
+    "entre_dias_temp_pre_nulo_pct": 23.7,
+    "entre_dias_temp_pre_p": 0.0001,
+    "intradiario_24h_nulo_pct": 17.2,
+    "intradiario_24h_p": 0.0001,
+    "intradiario_13a19h_n": 91,
+    "intradiario_13a19h_obs_pct": 68.1,
+    "intradiario_13a19h_nulo_pct": 47.8,
+    "intradiario_13a19h_p": 0.0014
+   },
+   "C1": {
+    "eventos_dias_temp": 93,
+    "dias_com_evento": 38,
+    "obs_hits": 46,
+    "obs_pct": 49.5,
+    "entre_dias_temp_nulo_pct": 19.1,
+    "entre_dias_temp_p": 0.0002,
+    "entre_dias_temp_pre_obs_pct": 48.4,
+    "entre_dias_temp_pre_nulo_pct": 18.4,
+    "entre_dias_temp_pre_p": 0.0002,
+    "intradiario_24h_nulo_pct": 19.2,
+    "intradiario_24h_p": 0.0001,
+    "intradiario_13a19h_n": 37,
+    "intradiario_13a19h_obs_pct": 70.3,
+    "intradiario_13a19h_nulo_pct": 54.9,
+    "intradiario_13a19h_p": 0.06559
+   },
+   "C2": {
+    "eventos_dias_temp": 53,
+    "dias_com_evento": 30,
+    "obs_hits": 36,
+    "obs_pct": 67.9,
+    "entre_dias_temp_nulo_pct": 32.4,
+    "entre_dias_temp_p": 0.0001,
+    "entre_dias_temp_pre_obs_pct": 64.2,
+    "entre_dias_temp_pre_nulo_pct": 30.9,
+    "entre_dias_temp_pre_p": 0.0003,
+    "intradiario_24h_nulo_pct": 15.0,
+    "intradiario_24h_p": 0.0001,
+    "intradiario_13a19h_n": 44,
+    "intradiario_13a19h_obs_pct": 70.5,
+    "intradiario_13a19h_nulo_pct": 44.7,
+    "intradiario_13a19h_p": 0.0034
+   }
   }
  },
  "religamento_eventos": {

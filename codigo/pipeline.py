@@ -656,6 +656,90 @@ for nm_s, ms in [('jan_fev', [1, 2]), ('mar_jun', [3, 4, 5, 6]), ('abr_jun', [4,
         aneel_A_500=int(len(O[(O.reg == 'A') & (O.uc >= 500) & (O.ini.dt.month.isin(ms))])),
     )
 rai['sazonalidade_qp2'] = saz
+
+# Cobertura completa por gatilho (eventos e volume de quedas em massa) (G2)
+ev_drops_s = dm_all.groupby('eid0').size()
+ev_nr_s = dm_all[dm_all.causa == 'NAS-Reboot'].groupby('eid0').size()
+E_day['drops'] = E_day.index.map(ev_drops_s).fillna(0).astype(int)
+E_day['nas_reboot'] = E_day.index.map(ev_nr_s).fillna(0).astype(int)
+E_day['cat_gatilho'] = np.where(E_day.aneel_any, 'aneel', np.where(E_day.glm25, 'so_relampago', np.where(E_day.nas_reboot >= 10, 'nas_reboot', 'sem_gatilho')))
+cob_gat = {}
+for grp_k in ['C1', 'C2', 'ambos', 'total']:
+    sub_g = E_day if grp_k == 'total' else E_day[E_day.grupo == grp_k]
+    te_g = len(sub_g); td_g = int(sub_g.drops.sum())
+    cob_gat[grp_k] = {'eventos': te_g, 'quedas': td_g}
+    for ck in ['aneel', 'so_relampago', 'nas_reboot', 'sem_gatilho']:
+        sc_g = sub_g[sub_g.cat_gatilho == ck]
+        cob_gat[grp_k][ck] = dict(
+            eventos=int(len(sc_g)), pct_eventos=round(100.0 * len(sc_g) / te_g, 1),
+            quedas=int(sc_g.drops.sum()), pct_quedas=round(100.0 * float(sc_g.drops.sum()) / td_g, 1),
+        )
+rai['cobertura_por_gatilho'] = cob_gat
+
+# Teste condicional nos dias com relâmpago (permutação entre dias de tempestade e intradiária 13h-19h) (G3)
+L25_df = L[L.dist_km <= 25].copy()
+L25_df['day'] = L25_df.hora.dt.floor('D')
+L25_df['mod'] = L25_df.hora.dt.hour * 60 + L25_df.hora.dt.minute
+storm_days = sorted(L25_df.day.unique())
+fl_by_day = {dy: np.sort(gr['mod'].values) for dy, gr in L25_df.groupby('day')}
+E_day['mod'] = E_day.t.dt.hour * 60 + E_day.t.dt.minute
+E_day['glm25_pre'] = com_raio(E_day.t.values, 25, -30, 0) > 0
+
+def _hm(em, fm, a=-30, b=5):
+    return int(((np.searchsorted(fm, em + b) - np.searchsorted(fm, em + a)) > 0).sum())
+
+def _hm_circ(em, fm, a=-30, b=5):
+    fe = np.concatenate([fm - 1440, fm, fm + 1440])
+    return int(((np.searchsorted(fe, em + b) - np.searchsorted(fe, em + a)) > 0).sum())
+
+rng_g3 = np.random.default_rng(42)
+cond_storm = {'n_dias_tempestade': len(storm_days)}
+for lbl_g3, sub_g3 in [('todos', E_day), ('C1', E_day[E_day.grupo == 'C1']), ('C2', E_day[E_day.grupo == 'C2'])]:
+    ss = sub_g3[sub_g3.day.isin(storm_days)]
+    uds = sorted(ss.day.unique())
+    ev_m = {dy: ss[ss.day == dy]['mod'].values for dy in uds}
+    obs_w = int(ss.glm25.sum()); obs_p = int(ss.glm25_pre.sum()); n_ss = len(ss)
+    Mw = np.array([[_hm(ev_m[ed], fl_by_day[sd], -30, 5) for sd in storm_days] for ed in uds], dtype=np.int32)
+    Mp = np.array([[_hm(ev_m[ed], fl_by_day[sd], -30, 0) for sd in storm_days] for ed in uds], dtype=np.int32)
+    idx_s = np.array([storm_days.index(ed) for ed in uds])
+    # Permutação vetorizada entre os 75 dias de tempestade (preserva hora do dia)
+    sw = np.empty(B_MC, dtype=np.int32); sp = np.empty(B_MC, dtype=np.int32)
+    ar_u = np.arange(len(uds))
+    for bi in range(B_MC):
+        ch = rng_g3.permutation(len(storm_days))[idx_s]
+        sw[bi] = Mw[ar_u, ch].sum(); sp[bi] = Mp[ar_u, ch].sum()
+    # Deslocamento circular intradiário 24h (pré-calcula tabela de 1440 minutos por dia -> vetorizado)
+    T24 = np.zeros((len(uds), 1440), dtype=np.int32)
+    for i, ed in enumerate(uds):
+        fm = fl_by_day[ed]; fe = np.concatenate([fm - 1440, fm, fm + 1440])
+        em = ev_m[ed]
+        sh_m = (em[:, None] + np.arange(1440)[None, :]) % 1440
+        T24[i] = ((np.searchsorted(fe, sh_m + 5) - np.searchsorted(fe, sh_m - 30)) > 0).sum(axis=0)
+    s24 = T24[ar_u, rng_g3.integers(0, 1440, size=(B_MC, len(uds)))].sum(axis=1)
+    # Deslocamento circular intradiário restrito à janela vespertina 13h-19h (360 min)
+    ss_a = ss[ss.t.dt.hour.between(13, 18)]
+    uds_a = sorted(ss_a.day.unique()); obs_a = int(ss_a.glm25.sum()); n_a = len(ss_a)
+    T6 = np.zeros((len(uds_a), 360), dtype=np.int32)
+    for i, ed in enumerate(uds_a):
+        fm = fl_by_day[ed]; em = ss_a[ss_a.day == ed]['mod'].values
+        sh_m = 13 * 60 + ((em[:, None] - 13 * 60 + np.arange(360)[None, :]) % 360)
+        T6[i] = ((np.searchsorted(fm, sh_m + 5) - np.searchsorted(fm, sh_m - 30)) > 0).sum(axis=0)
+    s6 = T6[np.arange(len(uds_a)), rng_g3.integers(0, 360, size=(B_MC, len(uds_a)))].sum(axis=1)
+    cond_storm[lbl_g3] = dict(
+        eventos_dias_temp=n_ss, dias_com_evento=len(uds),
+        obs_hits=obs_w, obs_pct=round(100.0 * obs_w / n_ss, 1),
+        entre_dias_temp_nulo_pct=round(100.0 * float(sw.mean()) / n_ss, 1),
+        entre_dias_temp_p=round(float((1 + (sw >= obs_w).sum()) / (1 + B_MC)), 5),
+        entre_dias_temp_pre_obs_pct=round(100.0 * obs_p / n_ss, 1),
+        entre_dias_temp_pre_nulo_pct=round(100.0 * float(sp.mean()) / n_ss, 1),
+        entre_dias_temp_pre_p=round(float((1 + (sp >= obs_p).sum()) / (1 + B_MC)), 5),
+        intradiario_24h_nulo_pct=round(100.0 * float(s24.mean()) / n_ss, 1),
+        intradiario_24h_p=round(float((1 + (s24 >= obs_w).sum()) / (1 + B_MC)), 5),
+        intradiario_13a19h_n=n_a, intradiario_13a19h_obs_pct=round(100.0 * obs_a / n_a, 1),
+        intradiario_13a19h_nulo_pct=round(100.0 * float(s6.mean()) / n_a, 1),
+        intradiario_13a19h_p=round(float((1 + (s6 >= obs_a).sum()) / (1 + B_MC)), 5),
+    )
+rai['teste_condicional_dias_tempestade'] = cond_storm
 R['raios'] = rai
 
 # Tempo de reconexão por origem do evento em massa (com IQR) (M2)
