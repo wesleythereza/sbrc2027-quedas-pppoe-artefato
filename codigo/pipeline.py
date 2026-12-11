@@ -6,7 +6,7 @@ Uso: python3 codigo/pipeline.py   (a partir da raiz do artefato)
 import os, sys, json
 import numpy as np, pandas as pd
 from collections import Counter
-from scipy.stats import spearmanr, fisher_exact, binomtest
+from scipy.stats import spearmanr, fisher_exact, binomtest, mannwhitneyu
 from sklearn.ensemble import IsolationForest
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
@@ -70,6 +70,30 @@ R['ev_tam_mediana'] = E.groupby('grupo').n.median().to_dict()
 R['ev_tarde_pct'] = round(100 * E.t.dt.hour.between(13, 18).mean(), 1)
 c1t, c2t = E[E.grupo == 'C1'].t, E[E.grupo == 'C2'].t
 R['ev_c1_coinc_c2'] = int(sum(((c2t - t).abs() <= pd.Timedelta(minutes=10)).any() for t in c1t))
+
+# Coincidência pré-classificação entre C1 e C2 (detecção independente >=10 assin./2 min por grupo) (M8)
+def _indep_ev(grp_name):
+    bg = d[d.grupo == grp_name].groupby('bin').assinante.nunique()
+    mb = bg[bg >= THR].reset_index(name='n')
+    mb['eid'] = (mb.bin.diff().dt.total_seconds().fillna(1e9) > 60 * BIN_MIN).cumsum()
+    return mb.groupby('eid').agg(t=('bin', 'min'), n=('n', 'max')).reset_index(drop=True)
+E_c1_ind, E_c2_ind = _indep_ev('C1'), _indep_ev('C2')
+_co10_c1 = int(sum(((E_c2_ind.t - t).abs() <= pd.Timedelta(minutes=10)).any() for t in E_c1_ind.t))
+_co10_c2 = int(sum(((E_c1_ind.t - t).abs() <= pd.Timedelta(minutes=10)).any() for t in E_c2_ind.t))
+_co2_c1 = int(sum(((E_c2_ind.t - t).abs() <= pd.Timedelta(minutes=2)).any() for t in E_c1_ind.t))
+_dm_tmp = d[d.mass].copy(); _dm_tmp['eid0'] = _dm_tmp['bin'].map(bin_to_eid)
+_nc1 = E.index.map(_dm_tmp[_dm_tmp.grupo == 'C1'].groupby('eid0').assinante.nunique()).fillna(0).astype(int)
+_nc2 = E.index.map(_dm_tmp[_dm_tmp.grupo == 'C2'].groupby('eid0').assinante.nunique()).fillna(0).astype(int)
+R['coincidencia_pre_classificacao'] = dict(
+    eventos_indep_C1=int(len(E_c1_ind)), eventos_indep_C2=int(len(E_c2_ind)),
+    coinc_10min_C1=_co10_c1, coinc_10min_C1_pct=round(100.0 * _co10_c1 / len(E_c1_ind), 1),
+    coinc_10min_C2=_co10_c2, coinc_10min_C2_pct=round(100.0 * _co10_c2 / len(E_c2_ind), 1),
+    coinc_2min_C1=_co2_c1,
+    fundidos_ambos_ge10=int(((_nc1 >= THR) & (_nc2 >= THR)).sum()),
+    fundidos_so_C1_ge10=int(((_nc1 >= THR) & (_nc2 < THR)).sum()),
+    fundidos_so_C2_ge10=int(((_nc1 < THR) & (_nc2 >= THR)).sum()),
+    fundidos_nenhum_sozinho_ge10=int(((_nc1 < THR) & (_nc2 < THR)).sum()),
+)
 E.to_csv(os.path.join(OUT, 'eventos.csv'), index=False)
 
 # Composição de motivos de encerramento (A1) e sensibilidade ao limiar 80/20 (A4)
@@ -364,6 +388,102 @@ R['qp3_logreg_4pares'] = {
     'pares': LDF.round(3).to_dict('records'),
     'media': {k: round(float(LDF[k].mean()), 3) for k in LDF.columns if k != 'par'},
 }
+
+# Tabela unificada nos mesmos 4 pares (fev-jun, K=120) com cluster bootstrap IC 95% (B=2.000) para TODOS os 7 métodos (M6/B3)
+METH4 = ['persistencia', 'logreg', 'contagem', 'iforest_5vars', 'regras', 'iforest', 'aleatorio']
+all_subs4 = np.array(sorted({s for m in range(2, 6) for s in np.intersect1d(act[m], act[m + 1])}))
+sub_j4 = {s: j for j, s in enumerate(all_subs4)}
+ns4 = len(all_subs4)
+inU4 = np.zeros((4, ns4), dtype=np.int8); inUn4 = np.zeros((4, ns4), dtype=np.int8)
+inTd4 = np.zeros((4, ns4), dtype=np.int8); inTn4 = np.zeros((4, ns4), dtype=np.int8)
+inDet_d4 = {k: np.zeros((4, ns4), dtype=np.int8) for k in METH4}
+inDet_n4 = {k: np.zeros((4, ns4), dtype=np.int8) for k in METH4}
+pt4 = {k: {'d_prec': [], 'd_lift': [], 'd_rec': [], 'n_prec': [], 'n_lift': []} for k in METH4}
+rng_al4 = np.random.default_rng(7)
+for pi, m in enumerate(range(2, 6)):
+    U_tr = np.intersect1d(act[m - 1], act[m])
+    X_tr = np.log1p(FE[m - 1].loc[U_tr][COLS6].values)
+    y_tr_d = (FE[m].loc[U_tr]['days'] >= 10).astype(int).values
+    t5_tr0 = set(FE[m - 1].loc[U_tr]['drops'].sort_values(ascending=False, kind='stable').index[:int(np.ceil(0.05 * len(U_tr)))])
+    t5_tr1 = set(FE[m].loc[U_tr]['drops'].sort_values(ascending=False, kind='stable').index[:int(np.ceil(0.05 * len(U_tr)))])
+    y_tr_n = np.array([1 if (s in t5_tr1 and s not in t5_tr0) else 0 for s in U_tr])
+    msk_n = np.array([s not in t5_tr0 for s in U_tr])
+    U = np.intersect1d(act[m], act[m + 1])
+    F = FE[m].loc[U]; Fn = FE[m + 1].loc[U]; X_te = np.log1p(F[COLS6].values)
+    Td = set(Fn[Fn.days >= 10].index)
+    t50 = set(F['drops'].sort_values(ascending=False, kind='stable').index[:int(np.ceil(0.05 * len(U)))])
+    t51 = set(Fn['drops'].sort_values(ascending=False, kind='stable').index[:int(np.ceil(0.05 * len(U)))])
+    Tn = t51 - t50
+    for s in U:
+        j = sub_j4[s]; inU4[pi, j] = 1
+        if s in Td: inTd4[pi, j] = 1
+        if s not in t50:
+            inUn4[pi, j] = 1
+            if s in Tn: inTn4[pi, j] = 1
+    sc1 = StandardScaler().fit(X_tr)
+    p1 = pd.Series(LogisticRegression(max_iter=1000).fit(sc1.transform(X_tr), y_tr_d).predict_proba(sc1.transform(X_te))[:, 1], index=U)
+    sc2 = StandardScaler().fit(X_tr[msk_n])
+    p2 = pd.Series(LogisticRegression(max_iter=1000).fit(sc2.transform(X_tr[msk_n]), y_tr_n[msk_n]).predict_proba(sc2.transform(X_te))[:, 1], index=U)
+    pvd = len(Td) / len(U); pvn = len(Tn) / (len(U) - len(t50))
+    for det in METH4:
+        if det == 'logreg':
+            Ad = list(p1.sort_values(ascending=False, kind='stable').index[:K_MAIN])
+            An = [s for s in p2.sort_values(ascending=False, kind='stable').index if s not in t50][:K_MAIN]
+        elif det == 'aleatorio':
+            Ad = list(rng_al4.choice(U, K_MAIN, replace=False))
+            An = list(rng_al4.choice(sorted(set(U) - t50), K_MAIN, replace=False))
+        else:
+            rk = detect(F, len(U), det)
+            Ad = rk[:K_MAIN]; An = [s for s in rk if s not in t50][:K_MAIN]
+        for s in Ad: inDet_d4[det][pi, sub_j4[s]] = 1
+        for s in An: inDet_n4[det][pi, sub_j4[s]] = 1
+        hd = sum(s in Td for s in Ad); hn = sum(s in Tn for s in An)
+        pt4[det]['d_prec'].append(hd / K_MAIN); pt4[det]['d_lift'].append((hd / K_MAIN) / pvd); pt4[det]['d_rec'].append(hd / len(Td))
+        pt4[det]['n_prec'].append(hn / K_MAIN); pt4[det]['n_lift'].append((hn / K_MAIN) / pvn)
+
+rng_b4 = np.random.default_rng(42)
+bd4 = {k: [] for k in METH4}; bn4 = {k: [] for k in METH4}
+diff_p_lr4 = []; diff_p_c4 = []
+for _ in range(B_BOOT):
+    w4 = np.bincount(rng_b4.integers(0, ns4, size=ns4), minlength=ns4)
+    pvd_b = [(inTd4[pi] * w4).sum() / max(1, (inU4[pi] * w4).sum()) for pi in range(4)]
+    pvn_b = [(inTn4[pi] * w4).sum() / max(1, (inUn4[pi] * w4).sum()) for pi in range(4)]
+    vd4 = {}
+    for det in METH4:
+        ld4, ln4 = [], []
+        for pi in range(4):
+            na = (inDet_d4[det][pi] * w4).sum(); nh = ((inDet_d4[det][pi] & inTd4[pi]) * w4).sum()
+            if na > 0 and pvd_b[pi] > 0: ld4.append((nh / na) / pvd_b[pi])
+            na2 = (inDet_n4[det][pi] * w4).sum(); nh2 = ((inDet_n4[det][pi] & inTn4[pi]) * w4).sum()
+            if na2 > 0 and pvn_b[pi] > 0: ln4.append((nh2 / na2) / pvn_b[pi])
+        vd4[det] = float(np.mean(ld4))
+        bd4[det].append(vd4[det]); bn4[det].append(float(np.mean(ln4)))
+    diff_p_lr4.append(vd4['persistencia'] - vd4['logreg'])
+    diff_p_c4.append(vd4['persistencia'] - vd4['contagem'])
+
+q3_4p = {}
+for det in METH4:
+    q3_4p[det] = dict(
+        prec=round(float(np.mean(pt4[det]['d_prec'])), 3),
+        lift=round(float(np.mean(pt4[det]['d_lift'])), 2),
+        lift_ic95=[round(float(np.percentile(bd4[det], 2.5)), 2), round(float(np.percentile(bd4[det], 97.5)), 2)],
+        recall=round(float(np.mean(pt4[det]['d_rec'])), 3),
+        nov_prec=round(float(np.mean(pt4[det]['n_prec'])), 3),
+        nov_lift=round(float(np.mean(pt4[det]['n_lift'])), 2),
+        nov_lift_ic95=[round(float(np.percentile(bn4[det], 2.5)), 2), round(float(np.percentile(bn4[det], 97.5)), 2)],
+    )
+q3_4p['diff_persistencia_menos_logreg'] = dict(
+    ic95=[round(float(np.percentile(diff_p_lr4, 2.5)), 2), round(float(np.percentile(diff_p_lr4, 97.5)), 2)],
+    p_maior_zero=round(float((np.asarray(diff_p_lr4) > 0).mean()), 4),
+)
+q3_4p['diff_persistencia_menos_contagem'] = dict(
+    ic95=[round(float(np.percentile(diff_p_c4, 2.5)), 2), round(float(np.percentile(diff_p_c4, 97.5)), 2)],
+    p_maior_zero=round(float((np.asarray(diff_p_c4) > 0).mean()), 4),
+)
+sub_grp_first = S.groupby('assinante').grupo.first()
+q3_4p['frac_C2_base_pct'] = round(100.0 * float((sub_grp_first == 'C2').mean()), 1)
+q3_4p['frac_C2_dias10_media_pct'] = round(100.0 * float(np.mean([(sub_grp_first.loc[FE[m][FE[m].days >= 10].index] == 'C2').mean() for m in range(1, 7)])), 1)
+R['qp3_4pares_unificado'] = q3_4p
 R['qp3_robustez'] = rob
 
 # ---------------------------------------------------------------- QP2 energia (ANEEL) + Monte Carlo em blocos diários (B=10.000)
@@ -767,6 +887,47 @@ for g in ['C1', 'C2']:
             )
 R['religamento_eventos'] = rel_ev
 
+# Estratificação da reconexão por tamanho do evento e regressão em C2 (A3)
+E_rec = E_day.copy()
+E_rec['med_rec_min'] = E_rec.index.map(ev_med_rel / 60.0)
+c2_rs = E_rec[(E_rec.grupo == 'C2') & (E_rec.cat_gatilho.isin(['so_relampago', 'sem_gatilho']))].dropna(subset=['med_rec_min'])
+c2_sr_all = c2_rs[c2_rs.cat_gatilho == 'so_relampago']
+c2_sr_300 = c2_sr_all[c2_sr_all.n >= 300]
+c2_sg_300 = c2_rs[(c2_rs.cat_gatilho == 'sem_gatilho') & (c2_rs.n >= 300)]
+c2_sg_curto = c2_rs[(c2_rs.cat_gatilho == 'sem_gatilho') & (c2_rs.med_rec_min <= 3.0)]
+c2_sg_longo = c2_rs[(c2_rs.cat_gatilho == 'sem_gatilho') & (c2_rs.med_rec_min > 3.0)]
+c1_big300 = E_rec[(E_rec.grupo == 'C1') & (E_rec.n >= 300) & (E_rec.cat_gatilho.isin(['so_relampago', 'sem_gatilho']))].dropna(subset=['med_rec_min'])
+_, p_mw_300 = mannwhitneyu(c2_sr_300.med_rec_min, c2_sg_300.med_rec_min, alternative='two-sided')
+_, p_mw_curto = mannwhitneyu(c2_sr_all.med_rec_min, c2_sg_curto.med_rec_min, alternative='two-sided')
+rho_sr, p_rho_sr = spearmanr(c2_sr_all.n, c2_sr_all.med_rec_min)
+c2_le3 = c2_rs[c2_rs.med_rec_min <= 3.0]
+X_ols = np.column_stack([np.ones(len(c2_le3)), np.log(c2_le3.n.values), (c2_le3.cat_gatilho == 'so_relampago').astype(float).values])
+y_ols = c2_le3.med_rec_min.values
+beta_ols, *_ = np.linalg.lstsq(X_ols, y_ols, rcond=None)
+res_ols = y_ols - X_ols @ beta_ols
+se_ols = np.sqrt(np.diag(((res_ols @ res_ols) / (len(y_ols) - 3)) * np.linalg.inv(X_ols.T @ X_ols)))
+t_ols = beta_ols / se_ols
+R['religamento_por_tamanho'] = dict(
+    C2_n300_so_relampago=dict(n=int(len(c2_sr_300)), med_min=round(float(c2_sr_300.med_rec_min.median()), 2),
+                              iqr_min=[round(float(c2_sr_300.med_rec_min.quantile(0.25)), 2), round(float(c2_sr_300.med_rec_min.quantile(0.75)), 2)]),
+    C2_n300_sem_gatilho=dict(n=int(len(c2_sg_300)), med_min=round(float(c2_sg_300.med_rec_min.median()), 2),
+                             iqr_min=[round(float(c2_sg_300.med_rec_min.quantile(0.25)), 2), round(float(c2_sg_300.med_rec_min.quantile(0.75)), 2)]),
+    C2_n300_mannwhitney_p=round(float(p_mw_300), 4),
+    C2_sem_gatilho_curto_le3m=dict(n=int(len(c2_sg_curto)), tam_med=round(float(c2_sg_curto.n.median()), 1),
+                                   med_min=round(float(c2_sg_curto.med_rec_min.median()), 2),
+                                   iqr_min=[round(float(c2_sg_curto.med_rec_min.quantile(0.25)), 2), round(float(c2_sg_curto.med_rec_min.quantile(0.75)), 2)],
+                                   mannwhitney_vs_relamp_p=round(float(p_mw_curto), 4)),
+    C2_sem_gatilho_longo_gt3m=dict(n=int(len(c2_sg_longo)), tam_med=round(float(c2_sg_longo.n.median()), 1),
+                                   tam_iqr=[round(float(c2_sg_longo.n.quantile(0.25)), 1), round(float(c2_sg_longo.n.quantile(0.75)), 1)],
+                                   med_min=round(float(c2_sg_longo.med_rec_min.median()), 2),
+                                   iqr_min=[round(float(c2_sg_longo.med_rec_min.quantile(0.25)), 2), round(float(c2_sg_longo.med_rec_min.quantile(0.75)), 2)]),
+    C2_so_relampago_spearman_tam_rec=dict(rho=round(float(rho_sr), 3), p=round(float(p_rho_sr), 4)),
+    C2_le3m_ols=dict(n=int(len(y_ols)), coef_log_n=round(float(beta_ols[1]), 3), t_log_n=round(float(t_ols[1]), 2),
+                     coef_relampago=round(float(beta_ols[2]), 3), t_relampago=round(float(t_ols[2]), 2)),
+    C1_n300_nao_aneel=dict(n=int(len(c1_big300)), med_min=round(float(c1_big300.med_rec_min.median()), 2),
+                           pct_le3m=round(100.0 * float((c1_big300.med_rec_min <= 3.0).mean()), 1)),
+)
+
 # ---------------------------------------------------------------- tabelas LaTeX
 def f1(x): return f'{x:.1f}'.replace('.', ',')
 def f2(x): return f'{x:.2f}'.replace('.', ',')
@@ -779,14 +940,14 @@ with open(os.path.join(OUT, 'tab_qp1.tex'), 'w', encoding='utf-8') as f:
         f.write(f'{MES[r.mes-1]} & {q_fmt} & {f1(r.pct_massa)} & {r.eventos} & {qi_fmt} & {f1(r.top5)} & {f2(r.gini)} \\\\\n')
     f.write('\\hline\n\\end{tabular}\n')
 
+NM4 = {'persistencia': 'Dias com queda', 'logreg': 'Reg. Logística', 'contagem': 'Contagem de quedas',
+       'iforest_5vars': 'IForest (5 atrib.)', 'regras': 'Regras', 'iforest': 'IForest (6 atrib.)', 'aleatorio': 'Aleatório'}
 NM = {'persistencia': 'Dias com queda', 'contagem': 'Contagem de quedas', 'regras': 'Regras', 'iforest': 'Isolation Forest', 'aleatorio': 'Aleatório'}
 with open(os.path.join(OUT, 'tab_qp3.tex'), 'w', encoding='utf-8') as f:
-    f.write('\\begin{tabular}{lrrrrr}\n\\hline\nDetector & Precisão & Lift (IC 95\\%) & Cobertura & Precisão (novos) & Lift (novos) \\\\\n\\hline\n')
-    q = Q3[Q3.K == K_MAIN].set_index(['alvo', 'det'])
-    for det in DETS:
-        a = q.loc[('dias10', det)]; b = q.loc[('novos', det)]
-        ic_lo, ic_hi = rob[det]['lift_boot_ic']
-        f.write(f'{NM[det]} & {f2(a.prec)} & {f1(a.lift)} ({f1(ic_lo)}--{f1(ic_hi)}) & {f1(100*a.recall)}\\% & {f2(b.prec)} & {f1(b.lift)} \\\\\n')
+    f.write('\\begin{tabular}{lrrrrr}\n\\hline\nDetector (4 pares fev--jun) & Precisão & Lift (IC 95\\%) & Cobertura & Prec. (novos) & Lift novos (IC 95\\%) \\\\\n\\hline\n')
+    for det in METH4:
+        r4 = q3_4p[det]
+        f.write(f'{NM4[det]} & {f2(r4["prec"])} & {f2(r4["lift"])} ({f2(r4["lift_ic95"][0])}--{f2(r4["lift_ic95"][1])}) & {f1(100*r4["recall"])}\\% & {f2(r4["nov_prec"])} & {f2(r4["nov_lift"])} ({f2(r4["nov_lift_ic95"][0])}--{f2(r4["nov_lift_ic95"][1])}) \\\\\n')
     f.write('\\hline\n\\end{tabular}\n')
 
 with open(os.path.join(OUT, 'tab_energia.tex'), 'w', encoding='utf-8') as f:
@@ -812,9 +973,9 @@ draw_box(0.08, 1.25, 1.72, 1.1, 'Relatórios PPPoE\n(6 meses, PDF)')
 draw_box(2.20, 1.25, 1.82, 1.1, 'Extração local\ne verificação\n(totais de rodapé)')
 draw_box(4.42, 1.25, 1.92, 1.1, 'Pseudonimização\ne separação de\nrotinas (00:30, 05:00)')
 draw_box(6.82, 2.52, 1.78, 0.92, 'QP1: massa\n× individuais', fc='#e6f2fa', ec=C_BLUE)
-draw_box(6.82, 1.34, 1.78, 0.92, 'QP2: energia,\nchuva e raios', fc='#e6f2fa', ec=C_BLUE)
+draw_box(6.82, 1.34, 1.78, 0.92, 'QP2: energia\ne relâmpagos', fc='#e6f2fa', ec=C_BLUE)
 draw_box(6.82, 0.16, 1.78, 0.92, 'QP3: persistência\nsob orçamento K', fc='#e6f2fa', ec=C_BLUE)
-draw_box(9.00, 1.34, 1.30, 0.92, 'ANEEL,\nINMET,\nGOES-16', fc='#fdf0e6', ec=C_ORANGE, ls='--')
+draw_box(9.00, 1.34, 1.30, 0.92, 'ANEEL,\nGOES-16\nGLM', fc='#fdf0e6', ec=C_ORANGE, ls='--')
 draw_box(9.00, 0.16, 1.30, 0.92, 'Validação\nt → t+1', fc='#fdf0e6', ec=C_ORANGE, ls='--')
 
 arrow_kw = dict(arrowstyle='->', color='#333333', lw=1.0, mutation_scale=10)
@@ -828,29 +989,31 @@ ax.annotate('', xy=(8.63, 1.80), xytext=(8.97, 1.80), arrowprops=arrow_kw)
 ax.annotate('', xy=(8.97, 0.62), xytext=(8.63, 0.62), arrowprops=arrow_kw)
 fig.tight_layout(pad=0.08); fig.savefig(os.path.join(OUT, 'fig_metodo.pdf')); plt.close(fig)
 
-# Figura 2(b): perfil horário normalizado por categoria (barras lado a lado — B3)
-fig, ax = plt.subplots(figsize=(W1, 2.25))
+# Figura 1(b): perfil horário normalizado por categoria (fontes ampliadas — B2)
+fig, ax = plt.subplots(figsize=(3.4, 2.42))
 hrs = np.arange(24)
 h_mass = d[d.mass].fim.dt.hour.value_counts(normalize=True).reindex(hrs, fill_value=0).values * 100
 h_ind = d[~d.mass].fim.dt.hour.value_counts(normalize=True).reindex(hrs, fill_value=0).values * 100
-ax.bar(hrs - 0.21, h_mass, width=0.42, color=C_BLUE, label='Em massa (soma 100%)', edgecolor='white', lw=0.3)
-ax.bar(hrs + 0.21, h_ind, width=0.42, color=C_ORANGE, label='Individuais (soma 100%)', hatch='///', edgecolor='white', lw=0.3)
-ax.axhline(100 / 24, color=C_GRAY, lw=0.8, ls=':', label='Uniforme (4,2%)')
-pt_comma1 = FuncFormatter(lambda x, _: f'{x:.1f}'.replace('.', ','))
+ax.bar(hrs - 0.21, h_mass, width=0.42, color=C_BLUE, label='Em massa', edgecolor='white', lw=0.3)
+ax.bar(hrs + 0.21, h_ind, width=0.42, color=C_ORANGE, label='Individuais', hatch='///', edgecolor='white', lw=0.3)
+ax.axhline(100 / 24, color=C_GRAY, lw=0.9, ls=':', label='Uniforme (4,2%)')
+pt_comma1 = FuncFormatter(lambda x, _: f'{x:.0f}')
 ax.yaxis.set_major_formatter(pt_comma1)
-ax.set_xlabel('Hora do dia'); ax.set_ylabel('% na categoria'); ax.set_xticks(range(0, 24, 3)); ax.set_xlim(-0.8, 23.8)
-ax.legend(frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', fontsize=7.2, loc='upper left')
-fig.tight_layout(); fig.savefig(os.path.join(OUT, 'fig_horario.pdf')); plt.close(fig)
+ax.set_xlabel('Hora do dia', fontsize=10.5); ax.set_ylabel('% na categoria', fontsize=10.5)
+ax.set_xticks(range(0, 24, 3)); ax.set_xlim(-0.8, 23.8); ax.tick_params(labelsize=9.5)
+ax.legend(frameon=True, facecolor='white', framealpha=0.90, edgecolor='none', fontsize=8.4, loc='upper left')
+fig.tight_layout(pad=0.35); fig.savefig(os.path.join(OUT, 'fig_horario.pdf')); plt.close(fig)
 
-# Figura 2(a): ECDF do tamanho dos eventos por grupo (com vírgula decimal e estilos de linha distintos)
-fig, ax = plt.subplots(figsize=(W1, 2.25))
+# Figura 1(a): ECDF do tamanho dos eventos por grupo (fontes ampliadas — B2)
+fig, ax = plt.subplots(figsize=(3.4, 2.42))
 for g, col, ls in [('C1', C_BLUE, '-'), ('C2', C_ORANGE, '--'), ('ambos', C_TEAL, '-.')]:
     v = np.sort(E[E.grupo == g].n.values)
-    ax.step(v, np.arange(1, len(v) + 1) / len(v), where='post', color=col, linestyle=ls, label=f'{g} (n={len(v)})')
+    ax.step(v, np.arange(1, len(v) + 1) / len(v), where='post', color=col, linestyle=ls, lw=1.8, label=f'{g} (n={len(v)})')
 ax.set_xscale('log'); ax.yaxis.set_major_formatter(pt_comma2)
-ax.set_xlabel('Assinantes derrubados por evento'); ax.set_ylabel('Fração acumulada')
-ax.legend(frameon=True, facecolor='white', framealpha=0.88, edgecolor='none', loc='lower right', fontsize=7.6)
-fig.tight_layout(); fig.savefig(os.path.join(OUT, 'fig_eventos.pdf')); plt.close(fig)
+ax.set_xlabel('Assinantes por evento', fontsize=10.5); ax.set_ylabel('Fração acumulada', fontsize=10.5)
+ax.tick_params(labelsize=9.5)
+ax.legend(frameon=True, facecolor='white', framealpha=0.90, edgecolor='none', loc='lower right', fontsize=8.6)
+fig.tight_layout(pad=0.35); fig.savefig(os.path.join(OUT, 'fig_eventos.pdf')); plt.close(fig)
 
 # Figura 3: quedas por minuto em torno das interrupções de A (n=17) e B (n=62) lado a lado (B2)
 oB500_all = O[(O.reg == 'B') & (O.uc >= 500)]
