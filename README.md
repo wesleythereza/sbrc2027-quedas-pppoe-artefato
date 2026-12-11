@@ -1,19 +1,20 @@
 # Artefato — "Energia, raios ou rede? Quedas PPPoE de um provedor regional analisadas por sessões de assinantes e dados públicos de energia e relâmpagos" (SBRC 2027)
 
-**Resumo do artigo.** Provedores pequenos veem a rede de acesso só pelo relatório de conexões. Cruzamos seis meses
-desses relatórios de um provedor (283.397 sessões PPPoE, por assinante) com registros públicos de energia, chuva e
-relâmpagos de satélite. Eventos em massa respondem por 52% das quedas. Em um município, 14 de 17 grandes interrupções
-de energia coincidem com ≥10 assinantes em queda (13 com evento em massa de 2 min), contra 2,3% ao acaso; relâmpagos a
-até 25 km ocorrem próximos a 27,7% dos eventos (26,7% estritamente nos 30 min anteriores), contra 9,5%, mas a chuva de
-estações distantes não. A maioria dos eventos de um grupo não tem interrupção registrada, e muitos ocorrem próximos a relâmpagos com
-religamento mediano abaixo de 2 min, pouco compatível com apagões prolongados abrangentes. Como aplicação, a
-persistência lidera na recorrência (lift de 8,3 na coorte comum retrospectiva; desempenho próximo ao da contagem em
-novos instáveis: 5,7 vs. 5,8).
+**Resumo do artigo.** Provedores regionais observam redes de fibra sobretudo pelo relatório PPPoE. Cruzamos seis meses
+de relatórios de um provedor (283.397 sessões, 1.922 assinantes) em dois municípios conurbados com distribuidoras
+distintas usando registros públicos de energia e relâmpagos por satélite. Eventos em massa respondem por 52% das quedas
+(99,4% `Lost-Carrier`; um evento `NAS-Reboot` de 100,4 min). Em A, 14 de 17 grandes interrupções elétricas coincidem com
+≥10 assinantes em queda (13 com evento em 2 min), contra 2,3% ao acaso; relâmpagos a 25 km antecedem 27% dos eventos
+(27,7% em [−30, +5) min; contra 9,0%–9,5%) em 35 dias distintos, e episódios de C2 sob tempestade sem registro elétrico
+exibem reconexão uniforme (1,74 min; IQR 1,65–1,93 min), frente a 0,40 min no reinício programado das 05:00 e 12,5 min
+em eventos com ANEEL. Na triagem mensal, a persistência iguala a regressão logística supervisionada na recorrência
+(lift 8,3), e a contagem lidera em novos instáveis (lift 6,1 nos 4 pares; 5,8 nos 5 pares).
 
 **Resumo do artefato.** Dados pseudonimizados de sessões PPPoE, recortes sanitizados (Nível 1) das bases públicas
 (ANEEL, INMET, GOES-16 GLM) e um único script, `codigo/pipeline.py`, que gera todos os números, testes de robustez,
-tabelas e figuras do artigo em cerca de 1 min. Versão documental sincronizada com o manuscrito `v3.2` (código, dados e
-saídas gerados sem alteração desde o commit de cálculo `b54727b`).
+tabelas e figuras do artigo em ~75 s (`v3.3`, incluindo análise de `Acct-Terminate-Cause`, controle das 05:00, teste
+por unidade diária, sensibilidade de corte/sazonalidade, Regressão Logística supervisionada e *cluster bootstrap* por
+assinante).
 
 ## Estrutura do README.md
 Selos considerados · Informações básicas · Dependências · Preocupações com segurança · Instalação · Teste mínimo ·
@@ -27,7 +28,7 @@ Reprodutíveis (SeloR).
 - Ambiente usado pelos autores: Linux (Ubuntu) / Windows, Python ≥ 3.10. No Windows, sem `make`, use os comandos `python`
   indicados abaixo.
 - Hardware mínimo: 1 núcleo, 1 GB de RAM (pico medido: ~300 MB) e 50 MB de disco (dados: ~4 MB).
-- Tempo total da reprodução: ~60 s numa CPU comum. Não usa GPU nem rede.
+- Tempo total da reprodução: ~75 s numa CPU comum. Não usa GPU nem rede.
 
 ## Dependências
 Pacotes Python em `requirements.txt`: `numpy >= 2.0`, `pandas >= 2.2`, `scipy >= 1.13`, `scikit-learn >= 1.5`,
@@ -56,43 +57,46 @@ Um único comando reproduz todas as reivindicações:
     make clean && make    # ou: python3 codigo/pipeline.py
 
 Sementes fixas: Isolation Forest `random_state=0` (e 0–9 na análise de sementes); detector aleatório
-`default_rng(7)`; permutação Monte Carlo em blocos diários `default_rng(42)` (`B = 10.000` réplicas). Cada número do artigo
-está em `resultados/results.json` ou nos CSVs de `resultados/`. Figuras geradas: `fig_metodo.pdf` = Figura 1;
-`fig_eventos.pdf` e `fig_horario.pdf` = Figura 2 (a e b); `fig_energia.pdf` = Figura 3; `fig_lift.pdf` é suplementar.
+`default_rng(7)`; permutação Monte Carlo em blocos diários, unidade diária e *cluster bootstrap* por assinante
+`default_rng(42)` (`B = 10.000` réplicas MC; `B = 2.000` *bootstrap*). Cada número do artigo está em
+`resultados/results.json` ou nos CSVs de `resultados/`. Figuras geradas: `fig_eventos.pdf` e `fig_horario.pdf` =
+Figura 1 (a e b); `fig_energia.pdf` = Figura 2 (painéis A e B); `fig_metodo.pdf` e `fig_lift.pdf` são suplementares.
 
-### Reivindicação 1 — metade das quedas ocorre em eventos em massa (QP1; Tabela 2, Figura 2)
+### Reivindicação 1 — metade das quedas ocorre em eventos em massa e 99,4% são `Lost-Carrier` (QP1; Tabela 2, Figura 1)
 `pct_massa` = 52,0; `eventos` = 318 (`eventos_grupo`: predominantemente C1 204, predominantemente C2 87, ambos 27);
-sensibilidade em `sens` (50,3–57,8%); concentração por mês em `qp1_mes.csv` (top 5% = 44,9–49,1% das quedas individuais;
-Gini 0,73–0,75).
+sensibilidade em `sens` (50,3–57,8%); composição de causas em `causas_massa_vs_ind` (`Lost-Carrier` 72.630 = 99,4% e
+317/318 eventos; único `NAS-Reboot` de 456 assinantes em C2 com reconexão mediana de 100,4 min; `NAS-Error` 1 em massa
+e 163 em individuais); concentração por mês em `qp1_mes.csv` (top 5% = 44,9–49,1% das quedas individuais; Gini 0,73–0,75).
 
-### Reivindicação 2 — grandes interrupções de energia coincidem com quedas de múltiplos assinantes (QP2; Tabela 3, Figura 3)
+### Reivindicação 2 — grandes interrupções de energia coincidem com quedas de múltiplos assinantes (QP2; Tabela 3, Figura 2)
 `energia.csv` / `energia` (critério primário: ≥10 assinantes distintos em [−5, +10) min; blocos diários): município A,
 ≥500 UC, C1: 14 de 17 (82,4%; 13/17 = 76,5% com evento em massa de 2 min) contra 2,3% no deslocamento rígido dentro do
 semestre (máx. 13,3%; p empírico 0,032; Monte Carlo em blocos diários `B = 10.000`: média 2,30%, `p_mc` = 0,0001,
 `p_holm` = 0,0020); município B, C1: 13 de 62 (21,0%; 13/62 em 2 min) contra 2,54% (`p_mc` = 0,0001), C2: 6 de 62 (9,7%;
-6/62 em 2 min) contra 0,82% (`p_mc` = 0,0001). Varredura de fuso em `fuso_varredura` (B máximo em +1 h). Cobertura e
-detalhamento dos 3 episódios de B em `energia_cobertura` e `energia_episodios_B_C2`.
+6/62 em 2 min) contra 0,82% (`p_mc` = 0,0001). Varredura de fuso em `fuso_varredura` (verificação da hora legal: A em 0 h,
+B máximo em +1 h). Cobertura e detalhamento dos 3 episódios de B em `energia_cobertura` e `energia_episodios_B_C2`.
 
-### Reivindicação 3 — relâmpagos próximos associam-se a eventos em massa e religamento mediano curto é pouco compatível com apagões prolongados; chuva distante não (QP2)
-`raios.todos_25km`: 27,7% (88/318) em [−30, +5) min contra 9,5% (máx. 16,9%; `p_mc` = 0,0001, `p_holm` = 0,0020), e 26,7%
-(85/318) na janela estritamente antecedente [−30, 0) contra 9,0% (`p_ant_mc` = 0,0001); por grupo em `raios.C1_25km`
-(22,5% vs. 7,5%) e `raios.C2_25km` (41,4% vs. 14,2%). Na sensibilidade a 50 km, `todos` e `C2` permanecem significativos
-por Holm e BH (`p_holm` = 0,002), enquanto `C1_50km` (`p_mc` = 0,0124) passa por BH (`p_bh` = 0,0165), mas não por Holm
-(`p_holm` = 0,0744). Composição dos eventos em `raios.composicao_C1/C2` (C2: 36 só com raio, 55,2% do volume acumulado de
-picos de desconexão, contra 12,0 esperados). Duração de religamento em `religamento_eventos`: C2 só com raio tem mediana
-das medianas 1,74 min e 100% dos eventos ≤5 min (76,9% das quedas ≤3 min), contra 12,49 min nos 20 eventos de C1 com
-interrupção ANEEL (18,4% ≤3 min), pouco compatível com apagões prolongados abrangentes; contudo, eventos sem gatilho
-externo (`nenhum`) também religam rapidamente (1,94 min em C1; 2,01 min em C2), de modo que os dados não distinguem, por
-si, interrupções elétricas momentâneas de reinício rápido de ativo. Múltiplos testes (Holm e Benjamini-Hochberg sobre os
-20 testes da QP2) em `qp2_multiplos_testes`. Chuva: `chuva.estacao_proxima_65km` (18,6% contra 15,9%; Fisher p = 0,846).
+### Reivindicação 3 — relâmpagos em dias distintos, regimes de reconexão e sensibilidade (QP2; Tabela 4)
+`raios.todos_25km`: 27,7% (88/318) em [−30, +5) min contra 9,5% (`p_mc` = 0,0001, `p_holm` = 0,0020), e 26,7% (85/318)
+em [−30, 0) contra 9,0% (`p_ant_mc` = 0,0001); por grupo em `raios.C1_25km` (22,5% vs. 7,5%) e `raios.C2_25km`
+(41,4% vs. 14,2%). Dias distintos e permutação por unidade diária em `raios.dias_distintos_25km`: total 35/127 dias
+(`p_dia_mc` = 0,0001); C2 22/54 (`p_dia_mc` = 0,0001; Fisher diário OR = 2,28, p = 0,0096); C1 16/93 (`p_dia_mc` = 0,0245).
+Sensibilidade a 50 km (`C1_50km`: `p_bh` = 0,0165, `p_holm` = 0,0744), limiar de grupo 70/30–95/5 (`raios.sens_limiar_grupo`)
+e sazonalidade (`raios.sazonalidade_qp2`: jan–fev 47,0% vs. abr–jun 7,4%). Regimes de reconexão em `religamento_eventos`
+e `rotina_0500_reconexao`: controle das 05:00 = 0,40 min (24 s; IQR 18–27 s); C2 só relâmpago = 1,74 min (IQR 1,65–1,93 min,
+100% ≤3 min); sem gatilho = 1,94 min em C1 (IQR 1,01–15,99) e 2,01 min em C2 (IQR 1,79–32,31); C1 com ANEEL = 12,49 min
+(IQR 2,71–34,38); `NAS-Reboot` = 100,4 min. Múltiplos testes (Holm e BH nos 20 testes) em `qp2_multiplos_testes`. Chuva
+auxiliar em `chuva.estacao_proxima_65km` (18,6% vs. 15,9%; Fisher p = 0,846).
 
-### Reivindicação 4 — a persistência simples lidera na recorrência (QP3; Tabela 4)
-`qp3_detectores.csv` (K = 120, alvo `dias10` na coorte comum retrospectiva `U` entre `t` e `t+1`, `short_ind` unificado):
-persistência precisão 0,72 e lift 8,3 (IC 95% aproximado: 7,9–8,7; amplitude 7,9–8,9 nos 5 pares); contagem 0,61 e 7,1
-(6,6–7,5); regras 0,47 e 5,4; Isolation Forest (6 variáveis) 0,35 e 4,0; aleatório 0,10 e 1,1. Em "novos instáveis",
-contagem (lift 5,8) e persistência (5,7) apresentam desempenho próximo. Ablação simétrica sem `User-Request` (5 contagens
-de queda; lift 5,6), perfil de religamento dos crônicos em `qp3_ablacao`; coorte `U`, testes do sinal (unilateral p =
-0,03125; bilateral p = 0,0625) e sementes em `qp3_coorte`, `qp3_pares` e `qp3_robustez`.
+### Reivindicação 4 — métricas simples igualam regressão logística na recorrência e lideram em novos instáveis (QP3; Tabela 5)
+`qp3_detectores.csv` (K = 120, alvo `dias10` na coorte comum retrospectiva `U`, IC 95% por *cluster bootstrap* por
+assinante `B = 2.000` em `qp3_robustez.cluster_bootstrap_B2000`): persistência precisão 0,72 e lift 8,3 (IC 7,5–9,3);
+contagem 0,61 e 7,1 (6,5–7,8; diferença bootstrap +0,80 a +1,75, P > 0 = 1,00); IForest 5 atrib. 0,49 e 5,6 (5,1–6,2);
+regras 0,47 e 5,4 (4,9–6,0); IForest 6 atrib. 0,35 e 4,0 (3,4–4,6); aleatório 0,10 e 1,1 (0,8–1,3). Regressão Logística
+supervisionada (4 pares `fev–jun`, `t−1→t` testado em `t→t+1`, `qp3_logreg_4pares`): lift 8,35 em recorrência (empate
+exato com persistência 8,35; contagem 7,09) e 5,91 em novos instáveis (vs. persistência 5,93 e contagem 6,10; média nos
+5 pares: contagem 5,8 e persistência 5,7). Perfil de reconexão dos crônicos em `qp3_ablacao`; coorte `U`, testes do sinal
+e sementes em `qp3_coorte`, `qp3_pares` e `qp3_robustez`.
 
 ## Estrutura do repositório
 - `dados/sessoes_pseudonimizadas_2022H1.csv.gz` — 283.397 sessões PPPoE (jan–jun/2022) de 1.922 assinantes.
