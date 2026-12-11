@@ -6,7 +6,8 @@ Uso: python3 codigo/pipeline.py   (a partir da raiz do artefato)
 import os, sys, json
 import numpy as np, pandas as pd
 from collections import Counter
-from scipy.stats import spearmanr, fisher_exact, binomtest, mannwhitneyu
+from scipy.stats import spearmanr, fisher_exact, binomtest, mannwhitneyu, t as tdist
+from scipy.optimize import minimize
 from sklearn.ensemble import IsolationForest
 from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
@@ -26,7 +27,9 @@ def dentro(t): return (t >= LIM[0]) & (t < LIM[1])
 
 # Paleta Okabe-Ito acessível a daltônicos e legível em tons de cinza (com estilos de linha distintos)
 C_BLUE, C_ORANGE, C_TEAL, C_PURPLE, C_GRAY = '#0072B2', '#D55E00', '#009E73', '#7c5cbf', '#555555'
-plt.rcParams.update({'font.size': 9, 'font.family': 'serif', 'axes.spines.top': False, 'axes.spines.right': False,
+plt.rcParams.update({'pdf.fonttype': 42, 'ps.fonttype': 42, 'font.size': 9, 'font.family': 'serif',
+                     'font.serif': ['Times New Roman', 'Nimbus Roman', 'DejaVu Serif'],
+                     'axes.spines.top': False, 'axes.spines.right': False,
                      'axes.grid': True, 'grid.color': '#e5e5e5', 'grid.linewidth': .6, 'lines.linewidth': 1.6})
 
 # ---------------------------------------------------------------- dados
@@ -796,6 +799,57 @@ for grp_k in ['C1', 'C2', 'ambos', 'total']:
         )
 rai['cobertura_por_gatilho'] = cob_gat
 
+# Nulo em blocos diários e excesso atribuível líquido de acaso para eventos e volume da Tabela 3 (G1)
+O500_all_st = np.sort(O[O.uc >= 500].ini.values.astype('datetime64[m]').astype('datetime64[ns]'))
+def _hit_aneel_all(times, w=(-10, 5)):
+    t = np.asarray(times, dtype='datetime64[ns]')
+    return (np.searchsorted(O500_all_st, t + np.timedelta64(w[1], 'm'), side='right') >
+            np.searchsorted(O500_all_st, t + np.timedelta64(w[0], 'm'))).astype(np.int8)
+
+rng_g1 = np.random.default_rng(42)
+def _block_mc_cov(sub_df, hit_fn):
+    times = sub_df.t.values.astype('datetime64[ns]')
+    w_dr = sub_df.drops.values.astype(np.int64)
+    tot_ev = len(times); tot_dr = int(w_dr.sum())
+    obs_m = hit_fn(times)
+    obs_ev = int(obs_m.sum()); obs_dr = int((obs_m * w_dr).sum())
+    days = times.astype('datetime64[D]'); udays = np.unique(days)
+    all_t = np.concatenate([times + np.timedelta64(int(k), 'D') for k in SH])
+    all_h = hit_fn(all_t).reshape(len(SH), tot_ev)
+    all_ok = dentro(all_t).reshape(len(SH), tot_ev)
+    ev_l, dr_l = [], []
+    for ud in udays:
+        msk = (days == ud); vk = all_ok[:, msk].all(axis=1)
+        ev_l.append(all_h[vk][:, msk].sum(axis=1).astype(np.int32))
+        dr_l.append((all_h[vk][:, msk] * w_dr[msk]).sum(axis=1).astype(np.int64))
+    lns = np.array([len(v) for v in ev_l])
+    pad_ev = np.zeros((len(udays), int(lns.max())), dtype=np.int32)
+    pad_dr = np.zeros((len(udays), int(lns.max())), dtype=np.int64)
+    for i, (ve, vd) in enumerate(zip(ev_l, dr_l)):
+        pad_ev[i, :len(ve)] = ve; pad_dr[i, :len(vd)] = vd
+    idx = (rng_g1.random((B_MC, len(udays))) * lns).astype(int)
+    sim_ev = pad_ev[np.arange(len(udays)), idx].sum(axis=1)
+    sim_dr = pad_dr[np.arange(len(udays)), idx].sum(axis=1)
+    exc_ev_p = 100.0 * (obs_ev - sim_ev) / tot_ev
+    exc_dr_p = 100.0 * (obs_dr - sim_dr) / tot_dr
+    return dict(
+        obs_ev=obs_ev, obs_ev_pct=round(100.0 * obs_ev / tot_ev, 1),
+        nulo_ev=round(float(sim_ev.mean()), 1), nulo_ev_pct=round(100.0 * float(sim_ev.mean()) / tot_ev, 1),
+        excesso_ev_pct=round(float(exc_ev_p.mean()), 1),
+        excesso_ev_ic95=[round(float(np.percentile(exc_ev_p, 2.5)), 1), round(float(np.percentile(exc_ev_p, 97.5)), 1)],
+        af_ev_pct=round(100.0 * (obs_ev - float(sim_ev.mean())) / max(1, obs_ev), 1),
+        obs_dr=obs_dr, obs_dr_pct=round(100.0 * obs_dr / tot_dr, 1),
+        nulo_dr_pct=round(100.0 * float(sim_dr.mean()) / tot_dr, 1),
+        excesso_dr_pct=round(float(exc_dr_p.mean()), 1),
+        excesso_dr_ic95=[round(float(np.percentile(exc_dr_p, 2.5)), 1), round(float(np.percentile(exc_dr_p, 97.5)), 1)],
+        af_dr_pct=round(100.0 * (obs_dr - float(sim_dr.mean())) / max(1, obs_dr), 1),
+    )
+
+cov_nulo = {'sobreposicao_aneel_glm25': {g: int(((E_day if g == 'total' else E_day[E_day.grupo == g]).aneel_any & (E_day if g == 'total' else E_day[E_day.grupo == g]).glm25).sum()) for g in ['C1', 'C2', 'ambos', 'total']}}
+for cat_k, fn_k in [('aneel', _hit_aneel_all), ('so_relampago', lambda tt: (com_raio(tt, 25, -30, 5) & (1 - _hit_aneel_all(tt)))), ('externos_uniao', lambda tt: (_hit_aneel_all(tt) | com_raio(tt, 25, -30, 5)))]:
+    cov_nulo[cat_k] = {g: _block_mc_cov(E_day if g == 'total' else E_day[E_day.grupo == g], fn_k) for g in ['C1', 'C2', 'ambos', 'total']}
+rai['cobertura_nulo_excesso'] = cov_nulo
+
 # Teste condicional nos dias com relâmpago (permutação entre dias de tempestade e intradiária 13h-19h) (G3)
 L25_df = L[L.dist_km <= 25].copy()
 L25_df['day'] = L25_df.hora.dt.floor('D')
@@ -926,6 +980,56 @@ R['religamento_por_tamanho'] = dict(
                      coef_relampago=round(float(beta_ols[2]), 3), t_relampago=round(float(t_ols[2]), 2)),
     C1_n300_nao_aneel=dict(n=int(len(c1_big300)), med_min=round(float(c1_big300.med_rec_min.median()), 2),
                            pct_le3m=round(100.0 * float((c1_big300.med_rec_min <= 3.0).mean()), 1)),
+)
+
+# Equivalência formal (Hodges-Lehmann + IC 95% + TOST) e regressões sem truncamento em Y (I1, I2, M3)
+x_sr_300 = c2_sr_300.med_rec_min.values; x_sg_300 = c2_sg_300.med_rec_min.values
+hl_diff = float(np.median((x_sr_300[:, None] - x_sg_300[None, :]).ravel()))
+rng_eq = np.random.default_rng(42)
+hl_boot = [float(np.median((rng_eq.choice(x_sr_300, len(x_sr_300), replace=True)[:, None] -
+                            rng_eq.choice(x_sg_300, len(x_sg_300), replace=True)[None, :]).ravel())) for _ in range(10000)]
+tost_res = {}
+for dm_t in [0.15, 0.20, 0.25]:
+    _, p_gt = mannwhitneyu(x_sr_300 + dm_t, x_sg_300, alternative='greater')
+    _, p_lt = mannwhitneyu(x_sr_300 - dm_t, x_sg_300, alternative='less')
+    tost_res[f'margem_{int(round(dm_t*60))}s'] = round(float(max(p_gt, p_lt)), 5)
+
+def _ols_hc3_dict(y_v, X_v, nms):
+    n_o, k_o = X_v.shape
+    b_o, *_ = np.linalg.lstsq(X_v, y_v, rcond=None)
+    e_o = y_v - X_v @ b_o
+    xtx_i = np.linalg.inv(X_v.T @ X_v)
+    h_o = np.sum((X_v @ xtx_i) * X_v, axis=1)
+    V_o = xtx_i @ (X_v.T @ np.diag((e_o / (1.0 - h_o)) ** 2) @ X_v) @ xtx_i
+    se_o = np.sqrt(np.diag(V_o)); tv_o = b_o / se_o
+    pv_o = 2.0 * (1.0 - tdist.cdf(np.abs(tv_o), df=n_o - k_o))
+    tc_o = float(tdist.ppf(0.975, df=n_o - k_o))
+    return {nm: dict(beta=round(float(b), 3), ic95=[round(float(b - tc_o * s), 3), round(float(b + tc_o * s), 3)],
+                     p=round(float(p), 4)) for nm, b, s, p in zip(nms, b_o, se_o, pv_o)}
+
+X_85 = np.column_stack([np.ones(len(c2_rs)), np.log(c2_rs.n.values), (c2_rs.cat_gatilho == 'so_relampago').astype(float).values])
+y_85 = np.log(c2_rs.med_rec_min.values)
+b0_85 = np.linalg.lstsq(X_85, y_85, rcond=None)[0]
+bh_lad = minimize(lambda b: np.sum(np.abs(y_85 - X_85 @ b)), b0_85, method='Nelder-Mead', options={'maxiter': 10000}).x
+rng_lad = np.random.default_rng(42)
+lad_bs = np.array([minimize(lambda b: np.sum(np.abs(y_85[ii] - X_85[ii] @ b)), bh_lad, method='Nelder-Mead', options={'maxiter': 5000}).x
+                   for ii in [rng_lad.integers(0, len(y_85), size=len(y_85)) for _ in range(1000)]])
+c2_n300_all = c2_rs[c2_rs.n >= 300]
+X_300 = np.column_stack([np.ones(len(c2_n300_all)), np.log(c2_n300_all.n.values), (c2_n300_all.cat_gatilho == 'so_relampago').astype(float).values])
+R['religamento_equivalencia_e_regressao'] = dict(
+    C2_n300_hodges_lehmann_min=round(hl_diff, 3),
+    C2_n300_hodges_lehmann_s=round(hl_diff * 60.0, 1),
+    C2_n300_hl_ic95_min=[round(float(np.percentile(hl_boot, 2.5)), 3), round(float(np.percentile(hl_boot, 97.5)), 3)],
+    C2_n300_hl_ic95_s=[round(float(np.percentile(hl_boot, 2.5) * 60.0), 1), round(float(np.percentile(hl_boot, 97.5) * 60.0), 1)],
+    C2_n300_tost=tost_res,
+    C2_todos85_log_ols_hc3=_ols_hc3_dict(y_85, X_85, ['intercepto', 'log_n', 'relampago']),
+    C2_todos85_log_lad={nm: dict(beta=round(float(bh_lad[j]), 3),
+                                 ic95=[round(float(np.percentile(lad_bs[:, j], 2.5)), 3), round(float(np.percentile(lad_bs[:, j], 97.5)), 3)])
+                        for j, nm in enumerate(['intercepto', 'log_n', 'relampago'])},
+    C2_n300_exogeno_ols_hc3=_ols_hc3_dict(c2_n300_all.med_rec_min.values, X_300, ['intercepto', 'log_n', 'relampago']),
+    C2_sem_gatilho_curto_composicao=dict(total=int(len(c2_sg_curto)), n_ge300=int((c2_sg_curto.n >= 300).sum()),
+                                         n_100_299=int(((c2_sg_curto.n >= 100) & (c2_sg_curto.n < 300)).sum()),
+                                         n_lt100=int((c2_sg_curto.n < 100).sum())),
 )
 
 # ---------------------------------------------------------------- tabelas LaTeX
