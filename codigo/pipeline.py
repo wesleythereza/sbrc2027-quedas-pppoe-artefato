@@ -892,6 +892,14 @@ def _block_mc_cov(sub_df, hit_fn):
 cov_nulo = {'sobreposicao_aneel_glm25': {g: int(((E_day if g == 'total' else E_day[E_day.grupo == g]).aneel_any & (E_day if g == 'total' else E_day[E_day.grupo == g]).glm25).sum()) for g in ['C1', 'C2', 'ambos', 'total']}}
 for cat_k, fn_k in [('aneel', _hit_aneel_all), ('so_relampago', lambda tt: (com_raio(tt, 25, -30, 5) & (1 - _hit_aneel_all(tt)))), ('externos_uniao', lambda tt: (_hit_aneel_all(tt) | com_raio(tt, 25, -30, 5)))]:
     cov_nulo[cat_k] = {g: _block_mc_cov(E_day if g == 'total' else E_day[E_day.grupo == g], fn_k) for g in ['C1', 'C2', 'ambos', 'total']}
+# Sensibilidade de cobertura com todas as interrupções ANEEL (>=1 UC) e GLM 50 km (M1)
+O1_all_st = np.sort(O[O.uc >= 1].ini.values.astype('datetime64[m]').astype('datetime64[ns]'))
+def _hit_aneel_1uc(times, w=(-10, 5)):
+    t = np.asarray(times, dtype='datetime64[ns]')
+    return (np.searchsorted(O1_all_st, t + np.timedelta64(w[1], 'm'), side='right') >
+            np.searchsorted(O1_all_st, t + np.timedelta64(w[0], 'm'))).astype(np.int8)
+cov_nulo['sens_aneel_1uc'] = {g: _block_mc_cov(E_day if g == 'total' else E_day[E_day.grupo == g], _hit_aneel_1uc) for g in ['total', 'C2']}
+cov_nulo['sens_aneel_1uc_glm50'] = {g: _block_mc_cov(E_day if g == 'total' else E_day[E_day.grupo == g], lambda tt: (_hit_aneel_1uc(tt) | com_raio(tt, 50, -30, 5))) for g in ['total', 'C2']}
 rai['cobertura_nulo_excesso'] = cov_nulo
 
 # Teste condicional nos dias com relâmpago (permutação entre dias de tempestade e intradiária 13h-19h) (G3)
@@ -1015,20 +1023,51 @@ for grp_k in ['total', 'C2']:
 rai['cobertura_excesso_dias_tempestade'] = exc_sd
 R['raios'] = rai
 
-# Taxa de falsos eventos sob Poisson para grade fixa de 2 min com limiar >= 10 (6.6)
+# Taxa de falsos eventos sob Poisson para grade fixa de 2 min com limiar >= 10 (média e hora de pico) (6.6/6.7)
 lam_2m = float((~d.mass).sum()) / (181.0 * 720.0)
 p_pois10 = float(poisson.sf(THR - 1, lam_2m))
+ind_hr_cnt = d.loc[~d.mass].groupby(d.loc[~d.mass, 'fim'].dt.hour).size()
+ind_hr_lam = ind_hr_cnt / (181.0 * 30.0)
+pk_h = int(ind_hr_lam.idxmax()); lam_pk = float(ind_hr_lam.max())
+p_pois10_pk = float(poisson.sf(THR - 1, lam_pk))
 R['qp1_poisson_falso_alarme'] = dict(
     lambda_ind_2min=round(lam_2m, 4),
     p_ge10=float(f'{p_pois10:.3e}'),
     falsos_blocos_esperados_181d=float(f'{p_pois10 * 181.0 * 720.0:.3e}'),
+    hora_pico=pk_h,
+    lambda_ind_pico_2min=round(lam_pk, 4),
+    p_ge10_pico=float(f'{p_pois10_pk:.3e}'),
+    falsos_blocos_esperados_pico_181d=float(f'{p_pois10_pk * 181.0 * 30.0:.3e}'),
 )
 
-# Fração de sessões ATIVAS derrubadas e dispersão temporal intra-evento em C2 grande vs C1 grande (G2)
+# Contraste Fisher A-C1 vs A-C2 e teste por episódio em B-C2 (M3)
+_, p_fish_a = fisher_exact([[14, 3], [0, 17]])
+ob500_st = np.sort(O[(O.reg == 'B') & (O.uc >= 500)].ini.values.astype('datetime64[m]').astype('datetime64[ns]'))
+ep_b500 = []
+for tt_b in ob500_st:
+    if not ep_b500 or (tt_b - ep_b500[-1]) > np.timedelta64(30, 'm'):
+        ep_b500.append(tt_b)
+ep_b500 = np.array(ep_b500, dtype='datetime64[ns]')
+# Usa o mesmo critério da Tabela 4 (>=10 assinantes distintos de C2 em [-5, +30) min)
+st_bc2_ep = day_cluster_mc(ep_b500, lambda tt: distinct_subs_hit('C2', tt))
+R['qp2_energia_contraste_e_episodios'] = dict(
+    fisher_A_C1_vs_C2_p=float(f'{p_fish_a:.3e}'),
+    A_C2_clopper_pearson_ic95_sup_pct=round(float(100.0 * (1.0 - 0.025 ** (1.0 / 17.0))), 1),
+    B_500_episodios_total=int(len(ep_b500)),
+    B_C2_episodios_hit=int(st_bc2_ep['obs_h']),
+    B_C2_episodios_pct=st_bc2_ep['pct'],
+    B_C2_episodios_nulo_mc_pct=st_bc2_ep['nulo_mc'],
+    B_C2_episodios_p_mc=st_bc2_ep['p_mc'],
+)
+
+# Fração de sessões ATIVAS derrubadas, sobreviventes persistentes e dispersão intra-evento em C2 grande vs C1 grande (G1/G2)
 ev_bounds_df = d[d.mass].groupby(d.loc[d.mass, 'bin'].map(bin_to_eid))['bin'].agg(['min', 'max'])
 S_c2_act = S[S.grupo == 'C2'][['assinante', 'inicio', 'fim']].copy()
 S_c1_act = S[S.grupo == 'C1'][['assinante', 'inicio', 'fim']].copy()
 c2_act_rows = []
+surv_freq = {}
+p10_lc, p50_lc, p90_lc, iqr_lc = [], [], [], []
+nas_reboot_eid = None
 for eid_i, row_e in E_day[(E_day.grupo == 'C2') & (E_day.n >= 300)].iterrows():
     t0_e = ev_bounds_df.loc[eid_i, 'min']; t1_e = ev_bounds_df.loc[eid_i, 'max'] + pd.Timedelta(minutes=2)
     act_s = set(S_c2_act.loc[(S_c2_act.inicio <= t0_e) & (S_c2_act.fim >= t0_e), 'assinante'])
@@ -1036,15 +1075,41 @@ for eid_i, row_e in E_day[(E_day.grupo == 'C2') & (E_day.n >= 300)].iterrows():
     drp_s = set(sub_dm.assinante)
     surv_s = set(S_c2_act.loc[(S_c2_act.inicio <= t0_e) & (S_c2_act.fim >= t1_e), 'assinante'])
     vc_f = sub_dm.fim.value_counts()
+    is_nr = bool(row_e.nas_reboot >= 10)
+    if is_nr:
+        nas_reboot_eid = eid_i
+    else:
+        for u_s in surv_s:
+            surv_freq[u_s] = surv_freq.get(u_s, 0) + 1
+        rel_s = sub_dm.religamento_s.dropna()
+        rel_s = rel_s[rel_s >= 0]
+        if len(rel_s):
+            p10_lc.append(float(np.percentile(rel_s, 10)))
+            p50_lc.append(float(np.percentile(rel_s, 50)))
+            p90_lc.append(float(np.percentile(rel_s, 90)))
+            iqr_lc.append(float(np.percentile(rel_s, 75) - np.percentile(rel_s, 25)))
     c2_act_rows.append(dict(
         eid=int(eid_i), n=int(row_e.n), ativas=len(act_s), sobreviventes=len(surv_s),
         frac_ativas=len(act_s & drp_s) / max(1, len(act_s)),
         top1_min=float(vc_f.iloc[0] / len(sub_dm)),
         top2_min=float(vc_f.iloc[:2].sum() / len(sub_dm)),
-        is_nas_reboot=bool(row_e.nas_reboot >= 10),
+        is_nas_reboot=is_nr,
     ))
 df_c2a = pd.DataFrame(c2_act_rows)
 df_c2a_lc = df_c2a[~df_c2a.is_nas_reboot]
+n_lc_c2 = int(len(df_c2a_lc))
+surv_ge50 = {u for u, c in surv_freq.items() if c >= 0.5 * n_lc_c2}
+surv_ge80 = {u for u, c in surv_freq.items() if c >= 0.8 * n_lc_c2}
+# Comportamento dos sobreviventes persistentes (>=50%) no NAS-Reboot e nos eventos ANEEL B>=500
+def _check_pers_in_eid(eid_k):
+    t0_k = ev_bounds_df.loc[eid_k, 'min']; t1_k = ev_bounds_df.loc[eid_k, 'max'] + pd.Timedelta(minutes=2)
+    act_k = set(S_c2_act.loc[(S_c2_act.inicio <= t0_k) & (S_c2_act.fim >= t0_k), 'assinante'])
+    drp_k = set(dm_all.loc[(dm_all.eid0 == eid_k) & (dm_all.grupo == 'C2'), 'assinante'])
+    p_act = surv_ge50 & act_k
+    return dict(ativos=len(p_act), cairam=len(p_act & drp_k))
+pers_nr = _check_pers_in_eid(nas_reboot_eid) if nas_reboot_eid is not None else {}
+b500_eids = E_day.index[E_day.grupo.isin(['C2', 'ambos']) & ev_match(E_day, O[O.reg == 'B'], minuc=500)]
+pers_b500 = {str(E_day.loc[ek, 't']): dict(grupo=str(E_day.loc[ek, 'grupo']), **_check_pers_in_eid(ek)) for ek in b500_eids}
 c1_act_fracs = []
 for eid_i, row_e in E_day[(E_day.grupo == 'C1') & (E_day.n >= 300)].iterrows():
     t0_e = ev_bounds_df.loc[eid_i, 'min']
@@ -1059,6 +1124,15 @@ R['c2_sessoes_ativas_e_dispersao'] = dict(
     C2_n300_frac_ativas_min_pct=round(100.0 * float(df_c2a.frac_ativas.min()), 1),
     C2_n300_ge95_count=int((df_c2a.frac_ativas >= 0.95).sum()),
     C2_n300_lc_sobreviventes_med=round(float(df_c2a_lc.sobreviventes.median()), 1),
+    C2_n300_lc_sobreviventes_distintos=int(len(surv_freq)),
+    C2_n300_lc_sobreviventes_ge50_pct=int(len(surv_ge50)),
+    C2_n300_lc_sobreviventes_ge80_pct=int(len(surv_ge80)),
+    C2_n300_lc_pers_no_nas_reboot=pers_nr,
+    C2_n300_lc_pers_em_B500=pers_b500,
+    C2_n300_lc_rec_intra_p10_s=round(float(np.median(p10_lc)), 1),
+    C2_n300_lc_rec_intra_p50_s=round(float(np.median(p50_lc)), 1),
+    C2_n300_lc_rec_intra_p90_s=round(float(np.median(p90_lc)), 1),
+    C2_n300_lc_rec_intra_iqr_s=round(float(np.median(iqr_lc)), 1),
     C2_n300_top1_min_med_pct=round(100.0 * float(df_c2a.top1_min.median()), 1),
     C2_n300_top2_min_med_pct=round(100.0 * float(df_c2a.top2_min.median()), 1),
     C2_nas_reboot_ativas=int(df_c2a[df_c2a.is_nas_reboot].ativas.iloc[0]),
@@ -1146,6 +1220,27 @@ for dm_t in [0.15, 0.20, 0.25]:
     _, p_lt = mannwhitneyu(x_sr_300 - dm_t, x_sg_300, alternative='less')
     tost_res[f'margem_{int(round(dm_t*60))}s'] = round(float(max(p_gt, p_lt)), 5)
 
+# Sensibilidade TOST com controle limpo (sem relâmpago <=50 km e fora de dias de tempestade 25 km) (M2)
+sg_glm50 = com_raio(c2_sg_300.t.values, 50, -30, 5) > 0
+sg_storm = c2_sg_300.day.isin(storm_days).values
+c2_sg_limpo = c2_sg_300[~sg_glm50 & ~sg_storm]
+x_sg_limpo = c2_sg_limpo.med_rec_min.values
+hl_limpo = float(np.median((x_sr_300[:, None] - x_sg_limpo[None, :]).ravel()))
+hl_limpo_boot = [float(np.median((rng_eq.choice(x_sr_300, len(x_sr_300), replace=True)[:, None] -
+                                    rng_eq.choice(x_sg_limpo, len(x_sg_limpo), replace=True)[None, :]).ravel())) for _ in range(10000)]
+_, p_gt_l = mannwhitneyu(x_sr_300 + 0.25, x_sg_limpo, alternative='greater')
+_, p_lt_l = mannwhitneyu(x_sr_300 - 0.25, x_sg_limpo, alternative='less')
+tost_limpo = dict(
+    n_sem_coinc_total=int(len(c2_sg_300)),
+    n_com_glm50=int(sg_glm50.sum()),
+    n_em_dia_tempestade=int(sg_storm.sum()),
+    n_limpo=int(len(c2_sg_limpo)),
+    med_limpo_min=round(float(np.median(x_sg_limpo)), 2),
+    hl_s=round(hl_limpo * 60.0, 1),
+    hl_ic95_s=[round(float(np.percentile(hl_limpo_boot, 2.5) * 60.0), 1), round(float(np.percentile(hl_limpo_boot, 97.5) * 60.0), 1)],
+    tost_15s_p=round(float(max(p_gt_l, p_lt_l)), 5),
+)
+
 def _ols_hc3_dict(y_v, X_v, nms):
     n_o, k_o = X_v.shape
     b_o, *_ = np.linalg.lstsq(X_v, y_v, rcond=None)
@@ -1174,6 +1269,7 @@ R['religamento_equivalencia_e_regressao'] = dict(
     C2_n300_hl_ic95_min=[round(float(np.percentile(hl_boot, 2.5)), 3), round(float(np.percentile(hl_boot, 97.5)), 3)],
     C2_n300_hl_ic95_s=[round(float(np.percentile(hl_boot, 2.5) * 60.0), 1), round(float(np.percentile(hl_boot, 97.5) * 60.0), 1)],
     C2_n300_tost=tost_res,
+    C2_n300_tost_controle_limpo=tost_limpo,
     C2_todos85_log_ols_hc3=_ols_hc3_dict(y_85, X_85, ['intercepto', 'log_n', 'relampago']),
     C2_todos85_log_lad={nm: dict(beta=round(float(bh_lad[j]), 3),
                                  ic95=[round(float(np.percentile(lad_bs[:, j], 2.5)), 3), round(float(np.percentile(lad_bs[:, j], 97.5)), 3)])
