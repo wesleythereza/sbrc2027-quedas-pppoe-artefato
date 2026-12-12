@@ -1023,14 +1023,14 @@ for grp_k in ['total', 'C2']:
 rai['cobertura_excesso_dias_tempestade'] = exc_sd
 R['raios'] = rai
 
-# Taxa de falsos eventos sob Poisson para grade fixa de 2 min com limiar >= 10 (média e hora de pico) (6.6/6.7)
+# Referencia idealizada sob independencia Poisson para grade fixa de 2 min com limiar >= 10 (média e hora de pico) (6.6/6.7)
 lam_2m = float((~d.mass).sum()) / (181.0 * 720.0)
 p_pois10 = float(poisson.sf(THR - 1, lam_2m))
 ind_hr_cnt = d.loc[~d.mass].groupby(d.loc[~d.mass, 'fim'].dt.hour).size()
 ind_hr_lam = ind_hr_cnt / (181.0 * 30.0)
 pk_h = int(ind_hr_lam.idxmax()); lam_pk = float(ind_hr_lam.max())
 p_pois10_pk = float(poisson.sf(THR - 1, lam_pk))
-R['qp1_poisson_falso_alarme'] = dict(
+R['qp1_poisson_referencia_independencia'] = dict(
     lambda_ind_2min=round(lam_2m, 4),
     p_ge10=float(f'{p_pois10:.3e}'),
     falsos_blocos_esperados_181d=float(f'{p_pois10 * 181.0 * 720.0:.3e}'),
@@ -1041,7 +1041,6 @@ R['qp1_poisson_falso_alarme'] = dict(
 )
 
 # Contraste Fisher A-C1 vs A-C2 e teste por episódio em B-C2 (M3)
-_, p_fish_a = fisher_exact([[14, 3], [0, 17]])
 ob500_st = np.sort(O[(O.reg == 'B') & (O.uc >= 500)].ini.values.astype('datetime64[m]').astype('datetime64[ns]'))
 ep_b500 = []
 for tt_b in ob500_st:
@@ -1051,7 +1050,6 @@ ep_b500 = np.array(ep_b500, dtype='datetime64[ns]')
 # Usa o mesmo critério da Tabela 4 (>=10 assinantes distintos de C2 em [-5, +10] min)
 st_bc2_ep = day_cluster_mc(ep_b500, lambda tt: distinct_subs_hit('C2', tt))
 R['qp2_energia_contraste_e_episodios'] = dict(
-    fisher_A_C1_vs_C2_p=float(f'{p_fish_a:.3e}'),
     A_C2_clopper_pearson_ic95_sup_pct=round(float(100.0 * (1.0 - 0.025 ** (1.0 / 17.0))), 1),
     B_500_episodios_total=int(len(ep_b500)),
     B_C2_episodios_hit=int(st_bc2_ep['obs_h']),
@@ -1414,6 +1412,12 @@ for det, col, ls, mk in [('persistencia', C_PURPLE, '-', 'o'), ('contagem', C_BL
 ax.set_xlabel('Orçamento K (alertas/mês)'); ax.set_ylabel('Lift em t+1'); ax.set_xticks(KS); ax.set_ylim(0, None)
 ax.legend(frameon=False, fontsize=7, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.32))
 fig.tight_layout(); fig.savefig(os.path.join(OUT, 'fig_lift.pdf')); plt.close(fig)
+
+# Reanalises exploratorias focais, com protocolo documentado antes de inspecionar resultados.
+exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v311.py'), encoding='utf-8').read(),
+             'revisoes_v311.py', 'exec'), globals())
+
+exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v312.py'), encoding='utf-8').read(), 'revisoes_v312.py', 'exec'), globals())
 
 def conv(o):
     if isinstance(o, dict): return {str(k): conv(v) for k, v in o.items()}
