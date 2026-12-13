@@ -1393,7 +1393,7 @@ oB500_all = O[(O.reg == 'B') & (O.uc >= 500)]
 fig, axes = plt.subplots(1, 2, figsize=(6.35, 2.45), sharex=True)
 lags = np.arange(-30, 61)
 for ax, (tit, odf) in zip(axes, [('(a) Município A (n=17, conj. exclusivo)', oA), ('(b) Município B (n=62, conj. regionais)', oB500_all)]):
-    ax.axvspan(-5, 10, color='#bbbbbb', alpha=0.38, label='Janela [−5, +10]')
+    ax.axvspan(-5, 10, color='#bbbbbb', alpha=0.38, label='Janela [−5, +10)')
     for g, col, ls in [('C1', C_BLUE, '-'), ('C2', C_ORANGE, '--')]:
         y = [np.mean(cnt(ts[g], odf.ini.values, int(l), int(l) + 1)) for l in lags]
         ax.plot(lags, y, color=col, linestyle=ls, lw=1.8, label=g)
@@ -1418,6 +1418,10 @@ exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v311.py'), encoding='ut
              'revisoes_v311.py', 'exec'), globals())
 
 exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v312.py'), encoding='utf-8').read(), 'revisoes_v312.py', 'exec'), globals())
+
+# Sensibilidade descritiva pos-analise da amplitude e volume (v3.13).
+from revisoes_v313 import analisar_volume
+R['qp1_sensibilidade_amplitude_v313'] = analisar_volume(ROOT)
 
 def conv(o):
     if isinstance(o, dict): return {str(k): conv(v) for k, v in o.items()}
