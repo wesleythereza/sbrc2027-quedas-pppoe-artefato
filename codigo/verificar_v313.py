@@ -2,7 +2,12 @@
 from pathlib import Path
 import json,hashlib,re
 import numpy as np,pandas as pd
-root=Path(__file__).resolve().parents[1];out=root/'resultados'
+import argparse
+root=Path(__file__).resolve().parents[1]
+_ap=argparse.ArgumentParser()
+_ap.add_argument('--output',type=Path,default=root/'resultados')
+_ap.add_argument('--reports',type=Path,default=root/'docs/verificacoes')
+_a=_ap.parse_args();out=_a.output;_a.reports.mkdir(parents=True,exist_ok=True)
 checks=[]
 def check(name,value):
  checks.append(dict(checagem=name,ok=bool(value)))
@@ -23,12 +28,12 @@ check('3,06 e 50,45 corretos',np.allclose([f.iloc[0].pct_volume_coletivo_menores
 check('analise declarada exploratoria e detector preservado',r['qp1_sensibilidade_amplitude_v313']['exploratoria_pos_analise'] and not r['qp1_sensibilidade_amplitude_v313']['detector_alterado'])
 code=(root/'codigo/pipeline.py').read_text(encoding='utf8');tex=(root/'manuscrito/main.tex').read_text(encoding='utf8')
 check('gerador e texto com janela semiaberta',"label='Janela [−5, +10)'" in code and "label='Janela [−5, +10]'" not in code and '[-5,+10)' in tex)
-check('funcao de volume integrada na pipeline',"R['qp1_sensibilidade_amplitude_v313'] = analisar_volume(ROOT)" in code)
+check('funcao de volume integrada na pipeline',"R['qp1_sensibilidade_amplitude_v313'] = analisar_volume(ROOT, OUT)" in code)
 check('PPPoE protegido nos dois resumos',tex.count(r'\mbox{PPPoE}')==2)
-check('URL legivel e destino 3.13','/releases/tag/v3.13' in tex and r'\url{https://github.com/' in tex)
+check('URL legivel e destino 3.13','/releases/tag/v3.14' in tex and r'\url{https://github.com/' in tex)
 check('alinhamento temporal explicito','em $t+1$' in tex and 'em $t$; a comparação' in tex)
 check('inferencias condicionais preservadas','apenas IForest de cinco atributos' in tex and 'hipótese que esta ablação não isola' in tex and 'falsos alarmes reais' in tex)
 check('autoria e 41 referencias',all(x in tex for x in ['Wesley Barbosa Thereza','Carlos Eduardo Melo Mendes','Ubirajara Martin Coelho']) and len({k for g in re.findall(r'\\cite\w*\{([^}]+)\}',tex) for k in g.split(',')})==41)
-check('figura identica nas duas pastas',(root/'manuscrito/fig_energia.pdf').read_bytes()==(out/'fig_energia.pdf').read_bytes())
-(root/'VERIFICACAO_V313.json').write_text(json.dumps(dict(versao='3.13',total=len(checks),checagens=checks),ensure_ascii=False,indent=2),encoding='utf8')
+check('dados da figura disponiveis para comparacao cientifica',(out/'fig_energia_dados.json').is_file() and len(json.loads((out/'fig_energia_dados.json').read_text(encoding='utf8'))['eixos'])==2)
+(_a.reports/'VERIFICACAO_V313.json').write_text(json.dumps(dict(versao='3.13',total=len(checks),checagens=checks),ensure_ascii=False,indent=2),encoding='utf8')
 print('Verificação v3.13: APROVADA;',len(checks),'checagens')

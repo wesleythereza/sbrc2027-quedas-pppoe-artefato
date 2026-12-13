@@ -5,8 +5,8 @@ from pathlib import Path
 import sys,json
 import pandas as pd
 
-def analisar_volume(raiz):
-    root=Path(raiz);out=root/'resultados'
+def analisar_volume(raiz, saida=None):
+    root=Path(raiz);out=Path(saida) if saida is not None else root/'resultados'
     s=pd.read_csv(root/'dados/sessoes_pseudonimizadas_2022H1.csv.gz',parse_dates=['inicio','fim'])
     d=s[s.causa.isin(['Lost-Carrier','NAS-Error','NAS-Reboot']) & s.fim.notna()].copy()
     d=d[d.fim.dt.month<=6]
@@ -20,7 +20,7 @@ def analisar_volume(raiz):
     dm=d[d.mass].copy();dm['eid']=dm.bin.map(dict(zip(b.bin,b.eid)))
     counts=dm.groupby('eid').size()
     e['quedas']=e.eid.map(counts);e['grupo']=pub.grupo
-    e.to_csv(out/'eventos_volume_v313.csv',index=False)
+    e.to_csv(out/'eventos_volume_v313.csv',index=False, lineterminator='\n')
     rows=[]
     for corte in [30,50,100]:
         menor=e.pico<corte
@@ -29,7 +29,7 @@ def analisar_volume(raiz):
             soma_picos_menores=picos,soma_picos_total=int(e.pico.sum()),pct_soma_picos_menores=100*picos/e.pico.sum(),
             quedas_menores=quedas,quedas_coletivas=int(len(dm)),quedas_restantes=int(len(dm)-quedas),quedas_total=int(len(d)),
             pct_volume_coletivo_menores=100*quedas/len(dm),pct_quedas_total_restantes=100*(len(dm)-quedas)/len(d)))
-    f=pd.DataFrame(rows);f.to_csv(out/'qp1_amplitude_volume_v313.csv',index=False)
+    f=pd.DataFrame(rows);f.to_csv(out/'qp1_amplitude_volume_v313.csv',index=False, lineterminator='\n')
     return dict(versao='3.13',exploratoria_pos_analise=True,detector_alterado=False,
         unidade_volume='Registros de quedas nos blocos coletivos de cada evento fundido; nao soma dos picos.',
         cenarios=f.to_dict('records'))

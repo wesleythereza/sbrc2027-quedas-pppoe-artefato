@@ -54,9 +54,9 @@ for _ti, _target in enumerate(_targets312):
             ic95_basic_sup=float(_hi95), ic_familiar95_basic_bonf_inf=float(_lofam),
             ic_familiar95_basic_bonf_sup=float(_hifam),
             sinal_positivo_ajustado=bool(_lofam > 0), B=_b312, semente=_seed312))
-pd.DataFrame(_rows312).to_csv(os.path.join(OUT, 'ablacao_inferencia_familiar_v312.csv'), index=False)
+pd.DataFrame(_rows312).to_csv(os.path.join(OUT, 'ablacao_inferencia_familiar_v312.csv'), index=False, lineterminator='\n')
 pd.DataFrame(_draws312, columns=[t+'__'+m for t in _targets312 for m in _methods312]).to_csv(
-    os.path.join(OUT, 'ablacao_bootstrap_lift_v312.csv.gz'), index=False, compression={'method':'gzip','mtime':0})
+    os.path.join(OUT, 'ablacao_bootstrap_lift_v312.csv.gz'), index=False, compression={'method':'gzip','mtime':0}, lineterminator='\n')
 R['qp3_ablacao_inferencia_v312'] = dict(
     familia='8 diferencas de lift: 4 metodos x 2 alvos individuais; nao e a familia QP2.',
     metodo='Bootstrap basico pareado por assinante, mesmos pesos nos quatro meses e oito contrastes; Bonferroni alpha/8.',
@@ -69,7 +69,7 @@ print('v3.12: familia de oito contrastes calculada, B=50000', flush=True)
 # Razao mensal lift/teto: descritiva; nunca dividir medias com denominadores distintos.
 _ratio312 = abdf.merge(pd.DataFrame(ceil_rows), on=['t','alvo','N','P','K'], suffixes=('','_teto'))
 _ratio312['lift_sobre_teto'] = _ratio312.lift/_ratio312.lift_max
-_ratio312.to_csv(os.path.join(OUT, 'qp3_lift_teto_por_mes_v312.csv'), index=False)
+_ratio312.to_csv(os.path.join(OUT, 'qp3_lift_teto_por_mes_v312.csv'), index=False, lineterminator='\n')
 
 # Nulos independentes por assinante, usando todas as quedas do semestre.
 _origin312 = np.datetime64('2022-01-01', 'm')
@@ -104,7 +104,7 @@ for _mode312, _seednull312 in [('minutos',312), ('dias_inteiros',313)]:
         if (_b+1) % 2000 == 0:
             print('v3.12: nulo', _mode312, _b+1, '/', _nrep312, flush=True)
 _ndf312 = pd.DataFrame(_nullrows312)
-_ndf312.to_csv(os.path.join(OUT, 'detector_nulos_replicas_v312.csv.gz'), index=False, compression={'method':'gzip','mtime':0})
+_ndf312.to_csv(os.path.join(OUT, 'detector_nulos_replicas_v312.csv.gz'), index=False, compression={'method':'gzip','mtime':0}, lineterminator='\n')
 _summ312 = []
 for _mode, _group in _ndf312.groupby('cenario', sort=False):
     for _metric in ['blocos','eventos_fundidos','pico_assinantes']:
@@ -118,7 +118,7 @@ for _mode, _group in _ndf312.groupby('cenario', sort=False):
             maximo=int(_values.max()), q025=float(np.quantile(_values,.025)),
             mediana=float(np.median(_values)), q975=float(np.quantile(_values,.975)),
             total=int(_values.sum()), observado=_observed312[_metric]))
-pd.DataFrame(_summ312).to_csv(os.path.join(OUT, 'detector_nulos_resumo_v312.csv'), index=False)
+pd.DataFrame(_summ312).to_csv(os.path.join(OUT, 'detector_nulos_resumo_v312.csv'), index=False, lineterminator='\n')
 R['qp1_nulos_sincronismo_v312'] = dict(
     observado=_observed312, todas_as_quedas=int(len(d)), replicas_por_cenario=_nrep312,
     sementes={'minutos':312,'dias_inteiros':313}, resumo=_summ312,
@@ -126,6 +126,6 @@ R['qp1_nulos_sincronismo_v312'] = dict(
     pressupostos='Deslocamentos circulares uniformes independentes por assinante no semestre. Minutos rompe hora/calendario; dias preserva hora e rompe mes/dia da semana; emendas circulares e nao estacionariedade limitam validade.')
 R['ambiente_v312'] = R['ambiente_v311'].copy()
 R['revisao_v312'] = dict(versao='3.12', protocolo_sha256=hashlib.sha256(
-    Path(ROOT,'PROTOCOLO_V312.md').read_bytes()).hexdigest(),
+    Path(ROOT,'docs','historico','PROTOCOLO_V312.md').read_bytes()).hexdigest(),
     analises_exploratorias=True, nova_coleta=False, matriz_2x2_executada=False)
 print('v3.12: analises concluidas em', round(time.perf_counter()-_started312,1), 's', flush=True)

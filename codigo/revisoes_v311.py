@@ -11,7 +11,7 @@ ha = distinct_subs_hit('C1', oa.ini.values)
 hb = distinct_subs_hit('C2', oa.ini.values)
 paired = pd.DataFrame({'inicio': oa.ini.values, 'C1': ha, 'C2': hb})
 paired['dia'] = pd.to_datetime(paired.inicio).dt.strftime('%Y-%m-%d')
-paired.to_csv(os.path.join(OUT, 'contraste_A_pareado.csv'), index=False)
+paired.to_csv(os.path.join(OUT, 'contraste_A_pareado.csv'), index=False, lineterminator='\n')
 b = int(((ha == 1) & (hb == 0)).sum())
 c = int(((ha == 0) & (hb == 1)).sum())
 p_pair = float(binomtest(b, b+c, .5).pvalue) if b+c else 1.
@@ -97,9 +97,9 @@ for pi,mm in enumerate(range(2,6)):
                     hits=hh,prec=hh/K_MAIN,lift=(hh/K_MAIN)/pv,cobertura=hh/len(tt),
                     pct_C2=100*float((grp_first.loc[aa]=='C2').mean())))
 abdf=pd.DataFrame(point_ab)
-abdf.to_csv(os.path.join(OUT,'ablacao_coletivas_por_mes.csv'),index=False)
-pd.DataFrame(alert_rows).to_csv(os.path.join(OUT,'ablacao_coletivas_alertas.csv'),index=False)
-pd.DataFrame(ceil_rows).to_csv(os.path.join(OUT,'qp3_tetos_por_mes.csv'),index=False)
+abdf.to_csv(os.path.join(OUT,'ablacao_coletivas_por_mes.csv'),index=False, lineterminator='\n')
+pd.DataFrame(alert_rows).to_csv(os.path.join(OUT,'ablacao_coletivas_alertas.csv'),index=False, lineterminator='\n')
+pd.DataFrame(ceil_rows).to_csv(os.path.join(OUT,'qp3_tetos_por_mes.csv'),index=False, lineterminator='\n')
 
 # Bootstrap pareado por assinante, condicionado aos rankings ajustados, igual ao principal.
 rng_ab=np.random.default_rng(311)

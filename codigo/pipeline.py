@@ -4,6 +4,8 @@ Saída: resultados/ (results.json, tabelas .tex, figuras .pdf).
 Uso: python3 codigo/pipeline.py   (a partir da raiz do artefato)
 """
 import os, sys, json
+from pathlib import Path
+import argparse, importlib.util
 import numpy as np, pandas as pd
 from collections import Counter
 from scipy.stats import spearmanr, fisher_exact, binomtest, mannwhitneyu, poisson, t as tdist
@@ -16,7 +18,24 @@ from matplotlib.ticker import FuncFormatter
 from matplotlib.patches import FancyBboxPatch
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-D = os.path.join(ROOT, 'dados'); OUT = os.path.join(ROOT, 'resultados')
+_parser = argparse.ArgumentParser(description='Reproduzir as analises sem sobrescrever resultados publicados.')
+_parser.add_argument('--output', default=os.path.join(ROOT, 'resultados'), help='Pasta de saida; use uma pasta vazia para comparar com a distribuicao.')
+_args = _parser.parse_args()
+D = os.path.join(ROOT, 'dados'); OUT = os.path.abspath(_args.output)
+
+def _carregar_modulo(nome):
+    caminho = Path(ROOT, 'codigo', nome + '.py')
+    spec = importlib.util.spec_from_file_location('sbrc_' + nome, caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+# Carregar antes dos calculos demorados, inclusive em python -I.
+cobertura_blocos = _carregar_modulo('nulos_qp2').cobertura_blocos
+_portabilidade = _carregar_modulo('portabilidade')
+salvar_figura = _portabilidade.salvar_figura
+analisar_volume = _carregar_modulo('revisoes_v313').analisar_volume
+analisar_qp2 = _carregar_modulo('revisoes_v314').analisar_qp2
 os.makedirs(OUT, exist_ok=True)
 R = {}  # todos os números citados no texto
 INST = ['Lost-Carrier', 'NAS-Error', 'NAS-Reboot']   # quedas de instabilidade (RFC 2866)
@@ -28,7 +47,7 @@ def dentro(t): return (t >= LIM[0]) & (t < LIM[1])
 # Paleta Okabe-Ito acessível a daltônicos e legível em tons de cinza (com estilos de linha distintos)
 C_BLUE, C_ORANGE, C_TEAL, C_PURPLE, C_GRAY = '#0072B2', '#D55E00', '#009E73', '#7c5cbf', '#555555'
 plt.rcParams.update({'pdf.fonttype': 42, 'ps.fonttype': 42, 'font.size': 9, 'font.family': 'serif',
-                     'font.serif': ['Times New Roman', 'Nimbus Roman', 'DejaVu Serif'],
+                     'font.serif': ['DejaVu Serif'],
                      'axes.spines.top': False, 'axes.spines.right': False,
                      'axes.grid': True, 'grid.color': '#e5e5e5', 'grid.linewidth': .6, 'lines.linewidth': 1.6})
 
@@ -97,7 +116,7 @@ R['coincidencia_pre_classificacao'] = dict(
     fundidos_so_C2_ge10=int(((_nc1 < THR) & (_nc2 >= THR)).sum()),
     fundidos_nenhum_sozinho_ge10=int(((_nc1 < THR) & (_nc2 < THR)).sum()),
 )
-E.to_csv(os.path.join(OUT, 'eventos.csv'), index=False)
+E.to_csv(os.path.join(OUT, 'eventos.csv'), index=False, lineterminator='\n')
 
 # Composição de motivos de encerramento (A1) e sensibilidade ao limiar 80/20 (A4)
 dm_all = d[d.mass].copy(); dm_all['eid0'] = dm_all['bin'].map(bin_to_eid)
@@ -140,7 +159,7 @@ for m in range(1, 7):
     rows.append(dict(mes=m, assinantes=len(act[m]), quedas=len(x), pct_massa=100 * x.mass.mean(), eventos=int((E.m == m).sum()),
                      quedas_ind=len(ind), top5=100 * c.iloc[:k].sum() / c.sum(), gini=gini(c.values), zero=100 * (c == 0).mean(),
                      massa_c2=100 * (x[x.mass].grupo == 'C2').mean()))
-Q1 = pd.DataFrame(rows); Q1.to_csv(os.path.join(OUT, 'qp1_mes.csv'), index=False)
+Q1 = pd.DataFrame(rows); Q1.to_csv(os.path.join(OUT, 'qp1_mes.csv'), index=False, lineterminator='\n')
 R['qp1_mes'] = Q1.round(2).to_dict('records')
 pers = []
 for m in range(1, 6):
@@ -223,7 +242,7 @@ for m in range(1, 6):
 
 Q3_all = pd.DataFrame(res).groupby(['alvo', 'K', 'det'])[['prec', 'prev', 'lift', 'recall']].mean().reset_index()
 Q3 = Q3_all[Q3_all.det.isin(DETS)].copy()
-Q3.to_csv(os.path.join(OUT, 'qp3_detectores.csv'), index=False)
+Q3.to_csv(os.path.join(OUT, 'qp3_detectores.csv'), index=False, lineterminator='\n')
 R['qp3'] = Q3.round(3).to_dict('records')
 R['qp3_coorte'] = {'pares': coorte_pares, 'sessoes_virada_mes': span_check}
 
@@ -715,7 +734,7 @@ for (kind, idx), p_raw, ph, pb in zip(mt_keys, mt_p, mt_holm, mt_bh):
         nm = f"raios_{idx}"
     mt_summary.append(dict(teste=nm, p_mc=round(float(p_raw), 5), p_holm=ph_r, p_bh=pb_r))
 
-EN.to_csv(os.path.join(OUT, 'energia.csv'), index=False)
+EN.to_csv(os.path.join(OUT, 'energia.csv'), index=False, lineterminator='\n')
 R['energia'] = EN.round({'pct': 1, 'nulo': 1, 'nulo_max': 1, 'p_emp': 3}).to_dict('records')
 R['qp2_multiplos_testes'] = mt_summary
 
@@ -840,54 +859,7 @@ def _hit_aneel_all(times, w=(-10, 5)):
 
 rng_g1 = np.random.default_rng(42)
 def _block_mc_cov(sub_df, hit_fn):
-    times = sub_df.t.values.astype('datetime64[ns]')
-    w_dr = sub_df.drops.values.astype(np.int64)
-    tot_ev = len(times); tot_dr = int(w_dr.sum())
-    obs_m = hit_fn(times)
-    obs_ev = int(obs_m.sum()); obs_dr = int((obs_m * w_dr).sum())
-    days = times.astype('datetime64[D]'); udays = np.unique(days)
-    all_t = np.concatenate([times + np.timedelta64(int(k), 'D') for k in SH])
-    all_h = hit_fn(all_t).reshape(len(SH), tot_ev)
-    all_ok = dentro(all_t).reshape(len(SH), tot_ev)
-    ev_l, dr_l = [], []
-    for ud in udays:
-        msk = (days == ud); vk = all_ok[:, msk].all(axis=1)
-        ev_l.append(all_h[vk][:, msk].sum(axis=1).astype(np.int32))
-        dr_l.append((all_h[vk][:, msk] * w_dr[msk]).sum(axis=1).astype(np.int64))
-    lns = np.array([len(v) for v in ev_l])
-    pad_ev = np.zeros((len(udays), int(lns.max())), dtype=np.int32)
-    pad_dr = np.zeros((len(udays), int(lns.max())), dtype=np.int64)
-    for i, (ve, vd) in enumerate(zip(ev_l, dr_l)):
-        pad_ev[i, :len(ve)] = ve; pad_dr[i, :len(vd)] = vd
-    idx = (rng_g1.random((B_MC, len(udays))) * lns).astype(int)
-    sim_ev = pad_ev[np.arange(len(udays)), idx].sum(axis=1)
-    sim_dr = pad_dr[np.arange(len(udays)), idx].sum(axis=1)
-    exc_ev_p = 100.0 * (obs_ev - sim_ev) / tot_ev
-    exc_dr_p = 100.0 * (obs_dr - sim_dr) / tot_dr
-    # Cluster bootstrap por dia sobre (obs - nulo_dia) para IC 95% amostral (M2)
-    obs_d_ev = np.array([int(obs_m[days == ud].sum()) for ud in udays], dtype=np.float64)
-    obs_d_dr = np.array([float((obs_m[days == ud] * w_dr[days == ud]).sum()) for ud in udays], dtype=np.float64)
-    tot_d_ev = np.array([int((days == ud).sum()) for ud in udays], dtype=np.float64)
-    tot_d_dr = np.array([float(w_dr[days == ud].sum()) for ud in udays], dtype=np.float64)
-    nul_d_ev = np.array([float(ve.mean()) for ve in ev_l], dtype=np.float64)
-    nul_d_dr = np.array([float(vd.mean()) for vd in dr_l], dtype=np.float64)
-    bi_d = rng_g1.integers(0, len(udays), size=(B_MC, len(udays)))
-    b_exc_ev = 100.0 * (obs_d_ev[bi_d].sum(axis=1) - nul_d_ev[bi_d].sum(axis=1)) / np.maximum(1.0, tot_d_ev[bi_d].sum(axis=1))
-    b_exc_dr = 100.0 * (obs_d_dr[bi_d].sum(axis=1) - nul_d_dr[bi_d].sum(axis=1)) / np.maximum(1.0, tot_d_dr[bi_d].sum(axis=1))
-    return dict(
-        obs_ev=obs_ev, obs_ev_pct=round(100.0 * obs_ev / tot_ev, 1),
-        nulo_ev=round(float(sim_ev.mean()), 1), nulo_ev_pct=round(100.0 * float(sim_ev.mean()) / tot_ev, 1),
-        excesso_ev_pct=round(float(exc_ev_p.mean()), 1),
-        excesso_ev_ic95=[round(float(np.percentile(exc_ev_p, 2.5)), 1), round(float(np.percentile(exc_ev_p, 97.5)), 1)],
-        excesso_ev_boot_ic95=[round(float(np.percentile(b_exc_ev, 2.5)), 1), round(float(np.percentile(b_exc_ev, 97.5)), 1)],
-        af_ev_pct=round(100.0 * (obs_ev - float(sim_ev.mean())) / max(1, obs_ev), 1),
-        obs_dr=obs_dr, obs_dr_pct=round(100.0 * obs_dr / tot_dr, 1),
-        nulo_dr_pct=round(100.0 * float(sim_dr.mean()) / tot_dr, 1),
-        excesso_dr_pct=round(float(exc_dr_p.mean()), 1),
-        excesso_dr_ic95=[round(float(np.percentile(exc_dr_p, 2.5)), 1), round(float(np.percentile(exc_dr_p, 97.5)), 1)],
-        excesso_dr_boot_ic95=[round(float(np.percentile(b_exc_dr, 2.5)), 1), round(float(np.percentile(b_exc_dr, 97.5)), 1)],
-        af_dr_pct=round(100.0 * (obs_dr - float(sim_dr.mean())) / max(1, obs_dr), 1),
-    )
+    return cobertura_blocos(sub_df, hit_fn, LIM, SH, B_MC, rng_g1)
 
 cov_nulo = {'sobreposicao_aneel_glm25': {g: int(((E_day if g == 'total' else E_day[E_day.grupo == g]).aneel_any & (E_day if g == 'total' else E_day[E_day.grupo == g]).glm25).sum()) for g in ['C1', 'C2', 'ambos', 'total']}}
 for cat_k, fn_k in [('aneel', _hit_aneel_all), ('so_relampago', lambda tt: (com_raio(tt, 25, -30, 5) & (1 - _hit_aneel_all(tt)))), ('externos_uniao', lambda tt: (_hit_aneel_all(tt) | com_raio(tt, 25, -30, 5)))]:
@@ -1305,7 +1277,7 @@ R['religamento_equivalencia_e_regressao'] = dict(
 def f1(x): return f'{x:.1f}'.replace('.', ',')
 def f2(x): return f'{x:.2f}'.replace('.', ',')
 MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun']
-with open(os.path.join(OUT, 'tab_qp1.tex'), 'w', encoding='utf-8') as f:
+with open(os.path.join(OUT, 'tab_qp1.tex'), 'w', encoding='utf-8', newline='\n') as f:
     f.write('\\begin{tabular}{lrrrrrr}\n\\hline\nMês & Quedas & \\% em massa & Eventos & Quedas indiv. & Top 5\\% (\\%) & Gini \\\\\n\\hline\n')
     for r in Q1.itertuples():
         q_fmt = f'{r.quedas:,}'.replace(',', '.')
@@ -1316,14 +1288,14 @@ with open(os.path.join(OUT, 'tab_qp1.tex'), 'w', encoding='utf-8') as f:
 NM4 = {'persistencia': 'Dias com queda', 'logreg': 'Reg. Logística', 'contagem': 'Contagem de quedas',
        'iforest_5vars': 'IForest (5 atrib.)', 'regras': 'Regras', 'iforest': 'IForest (6 atrib.)', 'aleatorio': 'Aleatório'}
 NM = {'persistencia': 'Dias com queda', 'contagem': 'Contagem de quedas', 'regras': 'Regras', 'iforest': 'Isolation Forest', 'aleatorio': 'Aleatório'}
-with open(os.path.join(OUT, 'tab_qp3.tex'), 'w', encoding='utf-8') as f:
+with open(os.path.join(OUT, 'tab_qp3.tex'), 'w', encoding='utf-8', newline='\n') as f:
     f.write('\\begin{tabular}{lrrrrr}\n\\hline\nDetector (4 pares fev--jun) & Precisão & Lift (IC 95\\%) & Cobertura & Prec. (novos) & Lift novos (IC 95\\%) \\\\\n\\hline\n')
     for det in METH4:
         r4 = q3_4p[det]
         f.write(f'{NM4[det]} & {f2(r4["prec"])} & {f2(r4["lift"])} ({f2(r4["lift_ic95"][0])}--{f2(r4["lift_ic95"][1])}) & {f1(100*r4["recall"])}\\% & {f2(r4["nov_prec"])} & {f2(r4["nov_lift"])} ({f2(r4["nov_lift_ic95"][0])}--{f2(r4["nov_lift_ic95"][1])}) \\\\\n')
     f.write('\\hline\n\\end{tabular}\n')
 
-with open(os.path.join(OUT, 'tab_energia.tex'), 'w', encoding='utf-8') as f:
+with open(os.path.join(OUT, 'tab_energia.tex'), 'w', encoding='utf-8', newline='\n') as f:
     f.write('\\begin{tabular}{llrrr}\n\\hline\nMunicípio & Grupo & Interrupções & Com $\\geq$10 assin. & Nulo (média / máx.) \\\\\n\\hline\n')
     for r in EN[EN.minuc == 500].itertuples():
         nm = 'A (conjunto exclusivo)' if r.reg == 'A' else 'B (conjuntos regionais)'
@@ -1360,7 +1332,7 @@ ax.annotate('', xy=(7.71, 2.29), xytext=(7.71, 2.49), arrowprops=arrow_kw)
 ax.annotate('', xy=(7.71, 1.11), xytext=(7.71, 1.31), arrowprops=arrow_kw)
 ax.annotate('', xy=(8.63, 1.80), xytext=(8.97, 1.80), arrowprops=arrow_kw)
 ax.annotate('', xy=(8.97, 0.62), xytext=(8.63, 0.62), arrowprops=arrow_kw)
-fig.tight_layout(pad=0.08); fig.savefig(os.path.join(OUT, 'fig_metodo.pdf')); plt.close(fig)
+fig.tight_layout(pad=0.08); salvar_figura(fig, os.path.join(OUT, 'fig_metodo.pdf')); plt.close(fig)
 
 # Figura 1(b): perfil horário normalizado por categoria (fontes ampliadas — B2)
 fig, ax = plt.subplots(figsize=(3.4, 2.42))
@@ -1375,7 +1347,7 @@ ax.yaxis.set_major_formatter(pt_comma1)
 ax.set_xlabel('Hora do dia', fontsize=10.5); ax.set_ylabel('% na categoria', fontsize=10.5)
 ax.set_xticks(range(0, 24, 3)); ax.set_xlim(-0.8, 23.8); ax.tick_params(labelsize=9.5)
 ax.legend(frameon=True, facecolor='white', framealpha=0.90, edgecolor='none', fontsize=8.4, loc='upper left')
-fig.tight_layout(pad=0.35); fig.savefig(os.path.join(OUT, 'fig_horario.pdf')); plt.close(fig)
+fig.tight_layout(pad=0.35); salvar_figura(fig, os.path.join(OUT, 'fig_horario.pdf')); plt.close(fig)
 
 # Figura 1(a): ECDF do tamanho dos eventos por grupo (fontes ampliadas — B2)
 fig, ax = plt.subplots(figsize=(3.4, 2.42))
@@ -1386,7 +1358,7 @@ ax.set_xscale('log'); ax.yaxis.set_major_formatter(pt_comma2)
 ax.set_xlabel('Assinantes por evento', fontsize=10.5); ax.set_ylabel('Fração acumulada', fontsize=10.5)
 ax.tick_params(labelsize=9.5)
 ax.legend(frameon=True, facecolor='white', framealpha=0.90, edgecolor='none', loc='lower right', fontsize=8.6)
-fig.tight_layout(pad=0.35); fig.savefig(os.path.join(OUT, 'fig_eventos.pdf')); plt.close(fig)
+fig.tight_layout(pad=0.35); salvar_figura(fig, os.path.join(OUT, 'fig_eventos.pdf')); plt.close(fig)
 
 # Figura 3: quedas por minuto em torno das interrupções de A (n=17) e B (n=62) lado a lado (B2)
 oB500_all = O[(O.reg == 'B') & (O.uc >= 500)]
@@ -1403,7 +1375,7 @@ for ax, (tit, odf) in zip(axes, [('(a) Município A (n=17, conj. exclusivo)', oA
 axes[0].set_ylabel('Quedas/min (média)')
 axes[0].legend(frameon=True, facecolor='white', framealpha=0.9, edgecolor='none', fontsize=7.6, loc='upper right')
 axes[1].legend(frameon=True, facecolor='white', framealpha=0.9, edgecolor='none', fontsize=7.6, loc='upper right')
-fig.tight_layout(pad=0.35); fig.savefig(os.path.join(OUT, 'fig_energia.pdf')); plt.close(fig)
+fig.tight_layout(pad=0.35); salvar_figura(fig, os.path.join(OUT, 'fig_energia.pdf')); plt.close(fig)
 
 # Figura suplementar: lift vs orçamento K
 fig, ax = plt.subplots(figsize=(W1, 2.6)); q = Q3[Q3.alvo == 'dias10']
@@ -1411,7 +1383,7 @@ for det, col, ls, mk in [('persistencia', C_PURPLE, '-', 'o'), ('contagem', C_BL
     z = q[q.det == det]; ax.plot(z.K, z.lift, color=col, linestyle=ls, marker=mk, ms=3.5, label=NM[det])
 ax.set_xlabel('Orçamento K (alertas/mês)'); ax.set_ylabel('Lift em t+1'); ax.set_xticks(KS); ax.set_ylim(0, None)
 ax.legend(frameon=False, fontsize=7, ncol=2, loc='upper center', bbox_to_anchor=(0.5, -0.32))
-fig.tight_layout(); fig.savefig(os.path.join(OUT, 'fig_lift.pdf')); plt.close(fig)
+fig.tight_layout(); salvar_figura(fig, os.path.join(OUT, 'fig_lift.pdf')); plt.close(fig)
 
 # Reanalises exploratorias focais, com protocolo documentado antes de inspecionar resultados.
 exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v311.py'), encoding='utf-8').read(),
@@ -1420,8 +1392,8 @@ exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v311.py'), encoding='ut
 exec(compile(open(os.path.join(ROOT, 'codigo', 'revisoes_v312.py'), encoding='utf-8').read(), 'revisoes_v312.py', 'exec'), globals())
 
 # Sensibilidade descritiva pos-analise da amplitude e volume (v3.13).
-from revisoes_v313 import analisar_volume
-R['qp1_sensibilidade_amplitude_v313'] = analisar_volume(ROOT)
+R['qp1_sensibilidade_amplitude_v313'] = analisar_volume(ROOT, OUT)
+R['qp2_sensibilidade_amplitude_v314'] = analisar_qp2(ROOT, OUT, cobertura_blocos)
 
 def conv(o):
     if isinstance(o, dict): return {str(k): conv(v) for k, v in o.items()}
@@ -1429,5 +1401,5 @@ def conv(o):
     if isinstance(o, (np.integer,)): return int(o)
     if isinstance(o, (np.floating,)): return float(o)
     return o
-json.dump(conv(R), open(os.path.join(OUT, 'results.json'), 'w', encoding='utf-8'), indent=1, ensure_ascii=False)
+json.dump(conv(R), open(os.path.join(OUT, 'results.json'), 'w', encoding='utf-8', newline='\n'), indent=1, ensure_ascii=False)
 print('ok', R['sessoes'], R['pct_massa'], R['eventos'])

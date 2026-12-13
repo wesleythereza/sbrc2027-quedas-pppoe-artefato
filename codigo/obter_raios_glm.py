@@ -57,4 +57,4 @@ if __name__ == '__main__':
     G = G[G.dist_km <= 50].copy()
     G['hora'] = (G.utc - pd.Timedelta(hours=3)).dt.floor('min')
     G['dist_km'] = np.where(G.dist_km <= 25.0, 25, 50)
-    G[['hora', 'dist_km']].sort_values('hora').to_csv(a.saida, index=False, date_format='%Y-%m-%d %H:%M')
+    G[['hora', 'dist_km']].sort_values('hora').to_csv(a.saida, index=False, date_format='%Y-%m-%d %H:%M', lineterminator='\n')
