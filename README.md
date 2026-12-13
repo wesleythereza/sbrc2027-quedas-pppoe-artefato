@@ -1,4 +1,4 @@
-# Artefato SBRC 2027 — versão 3.12
+# Artefato SBRC 2027 — versão 3.13
 
 Artigo: **O que o relatório PPPoE revela sobre quedas em um provedor regional: energia, relâmpagos e triagem de assinantes instáveis**.
 
