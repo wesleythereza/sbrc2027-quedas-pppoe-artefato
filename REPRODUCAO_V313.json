@@ -1,0 +1,48 @@
+{
+  "versao": "3.13",
+  "tipo": "Reproducao dirigida da revisao; nao nova execucao integral",
+  "insumos_identicos_v312": {
+    "chuva_estacao_conferencia_2022H1.csv": true,
+    "chuva_estacao_municipio_B_2022H1.csv": true,
+    "chuva_estacao_proxima_65km_2022H1.csv": true,
+    "energia_interrupcoes_2022H1.csv": true,
+    "raios_glm_2022H1.csv": true,
+    "sessoes_pseudonimizadas_2022H1.csv.gz": true
+  },
+  "resultados_anteriores_identicos": {
+    "ablacao_bootstrap_lift_v312.csv.gz": true,
+    "ablacao_coletivas_alertas.csv": true,
+    "ablacao_coletivas_por_mes.csv": true,
+    "ablacao_inferencia_familiar_v312.csv": true,
+    "contraste_A_pareado.csv": true,
+    "detector_nulos_replicas_v312.csv.gz": true,
+    "detector_nulos_resumo_v312.csv": true,
+    "energia.csv": true,
+    "eventos.csv": true,
+    "fig_eventos.pdf": true,
+    "fig_horario.pdf": true,
+    "fig_lift.pdf": true,
+    "fig_metodo.pdf": true,
+    "qp1_mes.csv": true,
+    "qp3_detectores.csv": true,
+    "qp3_lift_teto_por_mes_v312.csv": true,
+    "qp3_tetos_por_mes.csv": true,
+    "tab_energia.tex": true,
+    "tab_qp1.tex": true,
+    "tab_qp3.tex": true
+  },
+  "results_json_anteriores_identicos": true,
+  "nova_sensibilidade_json_identica": true,
+  "novos_csvs_identicos": {
+    "eventos_volume_v313.csv": true,
+    "qp1_amplitude_volume_v313.csv": true
+  },
+  "reproducao_integral_anterior": "REPRODUCAO_V312.json",
+  "figura2": {
+    "curvas_preservadas_por_codigo": true,
+    "unica_alteracao": "Janela [−5, +10] para [−5, +10)",
+    "interrupcoes_A": 17,
+    "interrupcoes_B": 62,
+    "curvas_pontos": 364
+  }
+}

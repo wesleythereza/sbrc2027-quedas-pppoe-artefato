@@ -1,0 +1,12 @@
+# Protocolo de reanálises focais v3.11 - 12/12/2026
+
+Regras escritas antes de inspecionar os resultados novos. Esta revisão é exploratória e não constitui pré-registro público do estudo original.
+
+1. Reproduzir o pipeline recebido e confrontar os resultados com o artigo v3.10.
+2. Contraste secundário A-C1/C2: usar exatamente os mesmos registros ANEEL >=500 UCs e o critério >=10 assinantes distintos em [-5,+10) min. Exportar as respostas pareadas. Aplicar binomial exato nos discordantes (McNemar); avaliar também inversão de sinal por dia, mantendo juntos episódios do mesmo dia. Pressuposto: intercambialidade dos sinais sob o nulo, sem atribuição causal. Não incorporar silenciosamente esse contraste na família primária existente de oito testes.
+3. Ablação coletiva/individual: manter os quatro pares fev-jun, coortes, K=120, alvos individuais e exclusão individual do top 5% atual para novos instáveis. Variar somente os atributos entre todas as quedas de instabilidade e quedas individuais. Para regressão logística, ajustar novamente usando as mesmas janelas temporais, transformações e alvos individuais de treino. Métodos: persistência, contagem, regressão logística e IForest com cinco atributos de queda. Relatar precisão, cobertura, lift e composição C2; IC pareado por assinante com B=2000, semente 311, condicionado aos rankings ajustados. Não selecionar método ou alvo pelo resultado.
+4. Calcular os tetos mensais de precisão, cobertura e lift com o mesmo conjunto elegível de cada alvo, inclusive a exclusão do top 5% atual em novos instáveis.
+5. Sensibilidade exploratória de exposição GLM mais intensa: >=3 flashes nos dez minutos anteriores ao início do evento, <=25 km, nos eventos C2 n>=300 sem ANEEL/NAS-Reboot. A sanitização não permite corte em 10 km. Comparar ao controle limpo original; só executar teste com pelo menos oito eventos em cada grupo. Relatar todos os tamanhos, efeito HL, IC95% bootstrap e TOST para margens de 9,12,15 s. Margem de 15 s é tolerância analítica sem calibração de hardware local; conclusões restritas aos grupos observados, sem atribuição a mecanismos físicos.
+6. Poisson: conservar a conta como referência idealizada sob independência, nunca taxa de falso alarme observada ou limite inferior demonstrado. Não estimar nulo empírico a partir apenas dos eventos já classificados como individuais. A calibração empírica completa do detector fica explicitamente como limitação.
+
+Não pressupor melhoria da triagem, equivalência física ou rejeição de hipótese. Incorporar resultados nulos e efeitos adversos.
