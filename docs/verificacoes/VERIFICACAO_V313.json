@@ -1,0 +1,94 @@
+{
+  "versao": "3.13",
+  "total": 22,
+  "checagens": [
+    {
+      "checagem": "eventos originais preservados",
+      "ok": true
+    },
+    {
+      "checagem": "volume e corpus",
+      "ok": true
+    },
+    {
+      "checagem": "contagem corte 30",
+      "ok": true
+    },
+    {
+      "checagem": "volume corte 30",
+      "ok": true
+    },
+    {
+      "checagem": "denominadores corte 30",
+      "ok": true
+    },
+    {
+      "checagem": "contagem corte 50",
+      "ok": true
+    },
+    {
+      "checagem": "volume corte 50",
+      "ok": true
+    },
+    {
+      "checagem": "denominadores corte 50",
+      "ok": true
+    },
+    {
+      "checagem": "contagem corte 100",
+      "ok": true
+    },
+    {
+      "checagem": "volume corte 100",
+      "ok": true
+    },
+    {
+      "checagem": "denominadores corte 100",
+      "ok": true
+    },
+    {
+      "checagem": "corte 30 tem 188 eventos e 2237 quedas menores",
+      "ok": true
+    },
+    {
+      "checagem": "3,06 e 50,45 corretos",
+      "ok": true
+    },
+    {
+      "checagem": "analise declarada exploratoria e detector preservado",
+      "ok": true
+    },
+    {
+      "checagem": "gerador e texto com janela semiaberta",
+      "ok": true
+    },
+    {
+      "checagem": "funcao de volume integrada na pipeline",
+      "ok": true
+    },
+    {
+      "checagem": "PPPoE protegido nos dois resumos",
+      "ok": true
+    },
+    {
+      "checagem": "URL legivel e destino 3.13",
+      "ok": true
+    },
+    {
+      "checagem": "alinhamento temporal explicito",
+      "ok": true
+    },
+    {
+      "checagem": "inferencias condicionais preservadas",
+      "ok": true
+    },
+    {
+      "checagem": "autoria e 41 referencias",
+      "ok": true
+    },
+    {
+      "checagem": "dados da figura disponiveis para comparacao cientifica",
+      "ok": true
+    }
+  ]
+}

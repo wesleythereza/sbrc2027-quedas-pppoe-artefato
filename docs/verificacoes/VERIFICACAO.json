@@ -1,0 +1,185 @@
+{
+  "versao": "3.11",
+  "checagens": [
+    {
+      "checagem": "integridade corpus",
+      "ok": true
+    },
+    {
+      "checagem": "pareamento derivado dos dados",
+      "ok": true
+    },
+    {
+      "checagem": "McNemar bilateral",
+      "ok": true
+    },
+    {
+      "checagem": "comparacoes simetricas",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'dias10', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'dias10', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'dias10', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'dias10', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'novos', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'novos', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'novos', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (2, 'novos', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'dias10', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'dias10', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'dias10', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'dias10', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'novos', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'novos', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'novos', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (3, 'novos', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'dias10', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'dias10', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'dias10', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'dias10', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'novos', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'novos', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'novos', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (4, 'novos', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'dias10', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'dias10', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'dias10', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'dias10', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'novos', 'contagem')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'novos', 'iforest_5vars')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'novos', 'logreg')",
+      "ok": true
+    },
+    {
+      "checagem": "mesmo alvo e coorte (5, 'novos', 'persistencia')",
+      "ok": true
+    },
+    {
+      "checagem": "precisao e lift coerentes",
+      "ok": true
+    },
+    {
+      "checagem": "linha de base preservada persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "linha de base preservada contagem",
+      "ok": true
+    },
+    {
+      "checagem": "linha de base preservada logreg",
+      "ok": true
+    },
+    {
+      "checagem": "linha de base preservada iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "tetos fisicamente possiveis",
+      "ok": true
+    },
+    {
+      "checagem": "contagem e teste GLM",
+      "ok": true
+    },
+    {
+      "checagem": "sensibilidade nao uniforme",
+      "ok": true
+    },
+    {
+      "checagem": "familia de oito preservada",
+      "ok": true
+    }
+  ]
+}

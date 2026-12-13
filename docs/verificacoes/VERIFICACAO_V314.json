@@ -1,0 +1,214 @@
+{
+  "versao": "3.14",
+  "total": 52,
+  "checagens": [
+    {
+      "checagem": "27 celulas e sem duplicatas",
+      "ok": true
+    },
+    {
+      "checagem": "protocolo da execucao",
+      "ok": true
+    },
+    {
+      "checagem": "semente replicas e declaracao exploratoria",
+      "ok": true
+    },
+    {
+      "checagem": "base observada preservada",
+      "ok": true
+    },
+    {
+      "checagem": "denominadores pico_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "denominadores pico_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "recorte C1_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "recorte C1_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "recorte C2_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "recorte C2_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "recorte ambos_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "recorte ambos_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "eventos e coincidencias por estrato somam total",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas C1_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador C1_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas C1_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador C1_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas C2_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador C2_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas C2_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador C2_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas ambos_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador ambos_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas ambos_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador ambos_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas pico_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador pico_ge_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas pico_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador pico_lt_30",
+      "ok": true
+    },
+    {
+      "checagem": "categorias externas disjuntas todos",
+      "ok": true
+    },
+    {
+      "checagem": "estimativa e denominador todos",
+      "ok": true
+    },
+    {
+      "checagem": "resultado desfavoravel acessivel",
+      "ok": true
+    },
+    {
+      "checagem": "limites ordenados excesso_ev_boot_ic95",
+      "ok": true
+    },
+    {
+      "checagem": "limites ordenados excesso_dr_boot_ic95",
+      "ok": true
+    },
+    {
+      "checagem": "diferenca calculada antes de arredondar",
+      "ok": true
+    },
+    {
+      "checagem": "cinco figuras com dados",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito ablacao_bootstrap_lift_v312.csv.gz",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito ablacao_coletivas_alertas.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito ablacao_coletivas_por_mes.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito ablacao_inferencia_familiar_v312.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito contraste_A_pareado.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito detector_nulos_replicas_v312.csv.gz",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito detector_nulos_resumo_v312.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito energia.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito eventos.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito eventos_volume_v313.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito qp1_amplitude_volume_v313.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito qp1_mes.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito qp2_amplitude_sensibilidade_v314.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito qp3_detectores.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito qp3_lift_teto_por_mes_v312.csv",
+      "ok": true
+    },
+    {
+      "checagem": "LF explicito qp3_tetos_por_mes.csv",
+      "ok": true
+    }
+  ]
+}

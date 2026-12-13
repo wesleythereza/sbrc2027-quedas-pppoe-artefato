@@ -1,0 +1,178 @@
+{
+  "versao": "3.12",
+  "checagens": [
+    {
+      "checagem": "versao e corpus",
+      "ok": true
+    },
+    {
+      "checagem": "protocolo corresponde ao executado",
+      "ok": true
+    },
+    {
+      "checagem": "oito contrastes e 50000 replicas",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes dias10/persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente dias10/persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal dias10/persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes dias10/contagem",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente dias10/contagem",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal dias10/contagem",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes dias10/logreg",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente dias10/logreg",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal dias10/logreg",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes dias10/iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente dias10/iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal dias10/iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes novos/persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente novos/persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal novos/persistencia",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes novos/contagem",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente novos/contagem",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal novos/contagem",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes novos/logreg",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente novos/logreg",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal novos/logreg",
+      "ok": true
+    },
+    {
+      "checagem": "efeito derivado das quatro coortes novos/iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "IC Bonferroni basico independente novos/iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "IC ajustado contem IC marginal novos/iforest_5vars",
+      "ok": true
+    },
+    {
+      "checagem": "alertas reproduzem todos os 64 resultados",
+      "ok": true
+    },
+    {
+      "checagem": "ambos os nulos publicados integralmente",
+      "ok": true
+    },
+    {
+      "checagem": "media e erro MC minutos/blocos",
+      "ok": true
+    },
+    {
+      "checagem": "media e erro MC minutos/eventos_fundidos",
+      "ok": true
+    },
+    {
+      "checagem": "media e erro MC minutos/pico_assinantes",
+      "ok": true
+    },
+    {
+      "checagem": "media e erro MC dias_inteiros/blocos",
+      "ok": true
+    },
+    {
+      "checagem": "media e erro MC dias_inteiros/eventos_fundidos",
+      "ok": true
+    },
+    {
+      "checagem": "media e erro MC dias_inteiros/pico_assinantes",
+      "ok": true
+    },
+    {
+      "checagem": "unidades observadas distintas",
+      "ok": true
+    },
+    {
+      "checagem": "lift relativo ao teto igual a precisao quando P>=K",
+      "ok": true
+    },
+    {
+      "checagem": "41 referencias preservadas",
+      "ok": true
+    },
+    {
+      "checagem": "autoria explicita preservada",
+      "ok": true
+    },
+    {
+      "checagem": "sem virgulas decimais desprotegidas em matematica",
+      "ok": true
+    },
+    {
+      "checagem": "janela de energia consistente",
+      "ok": true
+    },
+    {
+      "checagem": "idioma local e links configurados",
+      "ok": true
+    },
+    {
+      "checagem": "conclusao calibrada",
+      "ok": true
+    }
+  ],
+  "total": 43
+}
