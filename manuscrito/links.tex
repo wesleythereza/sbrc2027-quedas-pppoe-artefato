@@ -1,0 +1,10 @@
+% Link URI sem alterar o estilo SBC. Hyperref e preferido quando instalado.
+% O fallback XeTeX usa anotacoes nativas de dvipdfmx, sem borda visivel.
+\IfFileExists{hyperref.sty}{\usepackage[hidelinks]{hyperref}}{}
+\ifdefined\href\else
+  \ifdefined\XeTeXversion
+    \newcommand{\href}[2]{\special{pdf:bann << /Type /Annot /Subtype /Link /Border [0 0 0] /A << /S /URI /URI (#1) >> >>}#2\special{pdf:eann}}
+  \else
+    \newcommand{\href}[2]{\leavevmode\pdfstartlink attr{/Border [0 0 0]} user{/Subtype /Link /A << /S /URI /URI (#1) >>}#2\pdfendlink}
+  \fi
+\fi
