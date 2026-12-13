@@ -1,0 +1,188 @@
+{
+  "versao": "3.14",
+  "execucao": "Integral em Windows/Python 3.12.10, python -I, BLAS 1 thread; pasta separada.",
+  "resultados_json_principais_preservados": true,
+  "novas_chaves": [
+    "qp2_sensibilidade_amplitude_v314"
+  ],
+  "tabelas_anteriores": [
+    {
+      "arquivo": "ablacao_bootstrap_lift_v312.csv.gz",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "ablacao_coletivas_alertas.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "ablacao_coletivas_por_mes.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "ablacao_inferencia_familiar_v312.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "contraste_A_pareado.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "detector_nulos_replicas_v312.csv.gz",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "detector_nulos_resumo_v312.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "energia.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "eventos.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "eventos_volume_v313.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "qp1_amplitude_volume_v313.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "qp1_mes.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "qp3_detectores.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "qp3_lift_teto_por_mes_v312.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "qp3_tetos_por_mes.csv",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "tab_energia.tex",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "tab_qp1.tex",
+      "conteudo_preservado": true
+    },
+    {
+      "arquivo": "tab_qp3.tex",
+      "conteudo_preservado": true
+    }
+  ],
+  "insumos_identicos": {
+    "chuva_estacao_conferencia_2022H1.csv": true,
+    "chuva_estacao_municipio_B_2022H1.csv": true,
+    "chuva_estacao_proxima_65km_2022H1.csv": true,
+    "energia_interrupcoes_2022H1.csv": true,
+    "raios_glm_2022H1.csv": true,
+    "sessoes_pseudonimizadas_2022H1.csv.gz": true
+  },
+  "metadados_ambientais": [
+    {
+      "campo": "ambiente_v311",
+      "referencia": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      },
+      "regenerado": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      }
+    },
+    {
+      "campo": "ambiente_v312",
+      "referencia": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      },
+      "regenerado": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      }
+    }
+  ],
+  "comparador": {
+    "rejeita_csv_alterado": true,
+    "rejeita_curva_alterada": true,
+    "aceita_CRLF_LF": true
+  },
+  "linux": "Nao executado nesta revisao. Relato do avaliador v3.13 permanece evidencia atribuida, sem logs completos proprios.",
+  "modulo_comum": [
+    {
+      "recorte": "todos",
+      "retorno_identico": true
+    },
+    {
+      "recorte": "maiores",
+      "retorno_identico": true
+    },
+    {
+      "recorte": "menores",
+      "retorno_identico": true
+    }
+  ],
+  "figuras_regeneracao_dirigida": {
+    "figuras": [
+      {
+        "figura": "fig_energia.pdf",
+        "pdf_identico": true
+      },
+      {
+        "figura": "fig_eventos.pdf",
+        "pdf_identico": true
+      },
+      {
+        "figura": "fig_horario.pdf",
+        "pdf_identico": true
+      },
+      {
+        "figura": "fig_lift.pdf",
+        "pdf_identico": true
+      },
+      {
+        "figura": "fig_metodo.pdf",
+        "pdf_identico": true
+      }
+    ],
+    "barras_horario": 48
+  },
+  "json_principal_igualdade_exata_excluida_nova_chave": true
+}

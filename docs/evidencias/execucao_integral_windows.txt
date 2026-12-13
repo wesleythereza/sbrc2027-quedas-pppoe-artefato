@@ -1,0 +1,14 @@
+v3.11: pareamento, ablacao, tetos e sensibilidade concluidos
+v3.12: familia de oito contrastes calculada, B=50000
+v3.12: nulo minutos 2000 / 10000
+v3.12: nulo minutos 4000 / 10000
+v3.12: nulo minutos 6000 / 10000
+v3.12: nulo minutos 8000 / 10000
+v3.12: nulo minutos 10000 / 10000
+v3.12: nulo dias_inteiros 2000 / 10000
+v3.12: nulo dias_inteiros 4000 / 10000
+v3.12: nulo dias_inteiros 6000 / 10000
+v3.12: nulo dias_inteiros 8000 / 10000
+v3.12: nulo dias_inteiros 10000 / 10000
+v3.12: analises concluidas em 996.6 s
+ok 283397 52.0 318

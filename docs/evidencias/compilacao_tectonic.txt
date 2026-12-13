@@ -1,0 +1,33 @@
+note: using only cached resource files
+note: Running TeX ...
+Fontconfig error: Cannot load default config file: No such file: (null)
+note: Running BibTeX on main.aux ...
+note: warnings were issued by BibTeX; use --print and/or --keep-logs for details.
+note: Rerunning TeX because bibtex was run ...
+warning: main.bbl:94: Underfull \hbox (badness 1132) in paragraph at lines 88--94
+note: Rerunning TeX because "main.aux" changed ...
+warning: main.tex:55: Underfull \hbox (badness 4072) in paragraph at lines 54--55
+warning: main.tex:55: Underfull \hbox (badness 10000) in paragraph at lines 54--55
+warning: main.tex:55: Underfull \hbox (badness 10000) in paragraph at lines 54--55
+warning: main.tex:55: Underfull \hbox (badness 1688) in paragraph at lines 54--55
+warning: main.tex:61: Underfull \hbox (badness 1237) in paragraph at lines 60--61
+warning: main.tex:68: Underfull \hbox (badness 3514) in paragraph at lines 67--68
+warning: main.tex:68: Underfull \hbox (badness 10000) in paragraph at lines 67--68
+warning: main.tex:118: Underfull \vbox (badness 10000) has occurred while \output is active
+warning: main.bbl:94: Underfull \hbox (badness 1132) in paragraph at lines 88--94
+note: Rerunning TeX because "main.aux" changed ...
+warning: main.tex:55: Underfull \hbox (badness 4072) in paragraph at lines 54--55
+warning: main.tex:55: Underfull \hbox (badness 10000) in paragraph at lines 54--55
+warning: main.tex:55: Underfull \hbox (badness 10000) in paragraph at lines 54--55
+warning: main.tex:55: Underfull \hbox (badness 1688) in paragraph at lines 54--55
+warning: main.tex:61: Underfull \hbox (badness 1237) in paragraph at lines 60--61
+warning: main.tex:68: Underfull \hbox (badness 3514) in paragraph at lines 67--68
+warning: main.tex:68: Underfull \hbox (badness 10000) in paragraph at lines 67--68
+warning: main.tex:118: Underfull \vbox (badness 10000) has occurred while \output is active
+warning: main.bbl:94: Underfull \hbox (badness 1132) in paragraph at lines 88--94
+note: Running xdvipdfmx ...
+warning: warnings were issued by the TeX engine; use --print and/or --keep-logs for details.
+note: Writing `main.pdf` (139.337890625 KiB)
+note: Writing `main.blg` (272 B)
+note: Writing `main.log` (10.052734375 KiB)
+note: Skipped writing 2 intermediate files (use --keep-intermediates to keep them)

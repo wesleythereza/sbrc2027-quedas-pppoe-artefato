@@ -1,0 +1,17 @@
+{
+  "versao": "3.14",
+  "paginas": 14,
+  "abstract_linhas": 9,
+  "resumo_linhas": 10,
+  "referencias": 41,
+  "estilo_sbc_original_preservado": true,
+  "sem_overfull": true,
+  "autoria_explicita": true,
+  "links": [
+    "https://github.com/wesleythereza/sbrc2027-quedas-pppoe-artefato/releases/tag/v3.14",
+    "https://github.com/wesleythereza/sbrc2027-quedas-pppoe-artefato/releases/tag/v3.14"
+  ],
+  "figura2_janela_semiaberta": true,
+  "sha256_pdf": "9468d7fa88aba56f9652ae09ed2b267d15492433e2c8c7ed172b8af099278768",
+  "inspecao_visual": "14 paginas finais renderizadas com Poppler e inspecionadas individualmente em 13/12/2026; sem cortes, sobreposicoes ou transbordamento. Conferidos resumos, Figuras 1/2, Tabelas 3/6/7, autoria, referencias e URL."
+}

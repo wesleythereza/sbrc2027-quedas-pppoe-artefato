@@ -1,0 +1,210 @@
+{
+  "aprovado": true,
+  "rtol": 1e-10,
+  "atol": 1e-12,
+  "checagens": [
+    {
+      "arquivo": "ablacao_bootstrap_lift_v312.csv.gz",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "ablacao_coletivas_alertas.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "ablacao_coletivas_por_mes.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "ablacao_inferencia_familiar_v312.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "contraste_A_pareado.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "detector_nulos_replicas_v312.csv.gz",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "detector_nulos_resumo_v312.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "energia.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "eventos.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "eventos_volume_v313.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "fig_energia.pdf",
+      "ok": true,
+      "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+    },
+    {
+      "arquivo": "fig_energia_dados.json",
+      "ok": true,
+      "criterio": "JSON numerico/rotulos"
+    },
+    {
+      "arquivo": "fig_eventos.pdf",
+      "ok": true,
+      "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+    },
+    {
+      "arquivo": "fig_eventos_dados.json",
+      "ok": true,
+      "criterio": "JSON numerico/rotulos"
+    },
+    {
+      "arquivo": "fig_horario.pdf",
+      "ok": true,
+      "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+    },
+    {
+      "arquivo": "fig_horario_dados.json",
+      "ok": true,
+      "criterio": "JSON numerico/rotulos"
+    },
+    {
+      "arquivo": "fig_lift.pdf",
+      "ok": true,
+      "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+    },
+    {
+      "arquivo": "fig_lift_dados.json",
+      "ok": true,
+      "criterio": "JSON numerico/rotulos"
+    },
+    {
+      "arquivo": "fig_metodo.pdf",
+      "ok": true,
+      "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+    },
+    {
+      "arquivo": "fig_metodo_dados.json",
+      "ok": true,
+      "criterio": "JSON numerico/rotulos"
+    },
+    {
+      "arquivo": "qp1_amplitude_volume_v313.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "qp1_mes.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "qp2_amplitude_sensibilidade_v314.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "qp3_detectores.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "qp3_lift_teto_por_mes_v312.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "qp3_tetos_por_mes.csv",
+      "ok": true,
+      "criterio": "tabela numerica/rotulos"
+    },
+    {
+      "arquivo": "results.json",
+      "ok": true,
+      "criterio": "JSON numerico/rotulos"
+    },
+    {
+      "arquivo": "tab_energia.tex",
+      "ok": true,
+      "criterio": "texto normalizado somente CRLF/LF"
+    },
+    {
+      "arquivo": "tab_qp1.tex",
+      "ok": true,
+      "criterio": "texto normalizado somente CRLF/LF"
+    },
+    {
+      "arquivo": "tab_qp3.tex",
+      "ok": true,
+      "criterio": "texto normalizado somente CRLF/LF"
+    }
+  ],
+  "metadados_ambientais": [
+    {
+      "campo": "ambiente_v311",
+      "referencia": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      },
+      "regenerado": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      }
+    },
+    {
+      "campo": "ambiente_v312",
+      "referencia": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      },
+      "regenerado": {
+        "python": "3.12.10",
+        "plataforma": "Windows-11-10.0.28000-SP0",
+        "pacotes": {
+          "numpy": "2.5.5",
+          "pandas": "3.1.2",
+          "scipy": "1.18.1",
+          "scikit-learn": "1.9.1",
+          "matplotlib": "3.11.2"
+        }
+      }
+    }
+  ],
+  "limites": "Comparacao cientifica dos arquivos e dados das curvas; nao valida causas ou o layout visual, nem substitui manifesto estrito."
+}
