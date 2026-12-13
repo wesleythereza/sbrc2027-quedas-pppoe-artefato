@@ -1,0 +1,214 @@
+{
+  "esquema": 1,
+  "eixos": [
+    {
+      "titulo": "",
+      "x": "",
+      "y": "",
+      "limites_x": [
+        0.0,
+        10.4
+      ],
+      "limites_y": [
+        0.0,
+        3.6
+      ],
+      "linhas": [],
+      "textos": [
+        {
+          "texto": "Relatórios PPPoE\n(6 meses, PDF)",
+          "posicao": [
+            0.94,
+            1.8
+          ]
+        },
+        {
+          "texto": "Extração local\ne verificação\n(totais de rodapé)",
+          "posicao": [
+            3.1100000000000003,
+            1.8
+          ]
+        },
+        {
+          "texto": "Pseudonimização\ne separação de\nrotinas (00:30, 05:00)",
+          "posicao": [
+            5.38,
+            1.8
+          ]
+        },
+        {
+          "texto": "QP1: massa\n× individuais",
+          "posicao": [
+            7.71,
+            2.98
+          ]
+        },
+        {
+          "texto": "QP2: energia\ne relâmpagos",
+          "posicao": [
+            7.71,
+            1.8
+          ]
+        },
+        {
+          "texto": "QP3: persistência\nsob orçamento K",
+          "posicao": [
+            7.71,
+            0.62
+          ]
+        },
+        {
+          "texto": "ANEEL,\nGOES-16\nGLM",
+          "posicao": [
+            9.65,
+            1.8
+          ]
+        },
+        {
+          "texto": "Validação\nt → t+1",
+          "posicao": [
+            9.65,
+            0.62
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            1.84,
+            1.8
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            4.06,
+            1.8
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            6.38,
+            1.8
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            6.38,
+            1.8
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            6.38,
+            1.8
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            7.71,
+            2.49
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            7.71,
+            1.31
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            8.97,
+            1.8
+          ]
+        },
+        {
+          "texto": "",
+          "posicao": [
+            8.63,
+            0.62
+          ]
+        }
+      ],
+      "formas": [
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            0.08,
+            1.25,
+            1.72,
+            1.1
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            2.2,
+            1.25,
+            1.82,
+            1.1
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            4.42,
+            1.25,
+            1.92,
+            1.1
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            6.82,
+            2.52,
+            1.78,
+            0.92
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            6.82,
+            1.34,
+            1.78,
+            0.92
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            6.82,
+            0.16,
+            1.78,
+            0.92
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            9.0,
+            1.34,
+            1.3,
+            0.92
+          ]
+        },
+        {
+          "tipo": "FancyBboxPatch",
+          "caixa": [
+            9.0,
+            0.16,
+            1.3,
+            0.92
+          ]
+        }
+      ]
+    }
+  ]
+}
