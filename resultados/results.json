@@ -2817,7 +2817,7 @@
    }
   }
  },
- "qp1_poisson_falso_alarme": {
+ "qp1_poisson_referencia_independencia": {
   "lambda_ind_2min": 0.5168,
   "p_ge10": 2.344e-10,
   "falsos_blocos_esperados_181d": 3.055e-05,
@@ -2827,13 +2827,13 @@
   "falsos_blocos_esperados_pico_181d": 3.981e-05
  },
  "qp2_energia_contraste_e_episodios": {
-  "fisher_A_C1_vs_C2_p": 9.77e-07,
   "A_C2_clopper_pearson_ic95_sup_pct": 19.5,
   "B_500_episodios_total": 55,
   "B_C2_episodios_hit": 3,
   "B_C2_episodios_pct": 5.454545454545454,
   "B_C2_episodios_nulo_mc_pct": 0.95,
-  "B_C2_episodios_p_mc": 0.0106
+  "B_C2_episodios_p_mc": 0.0106,
+  "mcnemar_A_C1_vs_C2_p": 0.0001220703125
  },
  "qp2_familia_primaria_8_episodio": [
   {
@@ -3181,5 +3181,707 @@
    "n_100_299": 2,
    "n_lt100": 6
   }
+ },
+ "contraste_A_pareado_v311": {
+  "n": 17,
+  "dias": 16,
+  "ambos": 0,
+  "apenas_C1": 14,
+  "apenas_C2": 0,
+  "nenhum": 3,
+  "mcnemar_exato_bilateral": 0.0001220703125,
+  "permutacao_sinal_por_dia_p": 0.0001220703125,
+  "dias_discordantes": 14,
+  "pressuposto": "Intercambialidade do sinal C1-C2 por episodio ou por dia; contraste secundario exploratorio."
+ },
+ "qp3_ablacao_coletivas_v311": {
+  "regras": "Alvos exclusivamente individuais e mesmos quatro pares; variar somente atributos. Bootstrap por assinante condicionado aos rankings; B=2000, semente=311.",
+  "resumo": [
+   {
+    "alvo": "dias10",
+    "detector": "persistencia",
+    "individual": {
+     "prec": 0.7395833333333334,
+     "lift": 8.348588637801518,
+     "cobertura": 0.5951587456462991,
+     "pct_C2": 31.25
+    },
+    "todas": {
+     "prec": 0.7125,
+     "lift": 8.05896064582098,
+     "cobertura": 0.5744345270764328,
+     "pct_C2": 37.708333333333336
+    },
+    "delta_prec": 0.027083333333333348,
+    "delta_prec_ic95": [
+     0.0012809482252426536,
+     0.05670955757473874
+    ],
+    "delta_lift": 0.289627991980538,
+    "delta_lift_ic95": [
+     0.002330114425416244,
+     0.6521908067348114
+    ],
+    "delta_cobertura": 0.020724218569866282,
+    "delta_cobertura_ic95": [
+     -0.0030403388400451073,
+     0.04328168749362056
+    ]
+   },
+   {
+    "alvo": "dias10",
+    "detector": "contagem",
+    "individual": {
+     "prec": 0.6270833333333333,
+     "lift": 7.093375966133914,
+     "cobertura": 0.5055773760883163,
+     "pct_C2": 26.666666666666668
+    },
+    "todas": {
+     "prec": 0.5958333333333333,
+     "lift": 6.740514136230206,
+     "cobertura": 0.48039259245062316,
+     "pct_C2": 31.458333333333332
+    },
+    "delta_prec": 0.03125,
+    "delta_prec_ic95": [
+     0.010404722638717934,
+     0.05422844437810695
+    ],
+    "delta_lift": 0.3528618299037083,
+    "delta_lift_ic95": [
+     0.12019019789143918,
+     0.6314275847182633
+    ],
+    "delta_cobertura": 0.025184783637693164,
+    "delta_cobertura_ic95": [
+     0.003127706018063756,
+     0.046463113088048305
+    ]
+   },
+   {
+    "alvo": "dias10",
+    "detector": "logreg",
+    "individual": {
+     "prec": 0.7395833333333334,
+     "lift": 8.3502658792109,
+     "cobertura": 0.5952568618158438,
+     "pct_C2": 31.666666666666664
+    },
+    "todas": {
+     "prec": 0.6979166666666667,
+     "lift": 7.894883631367399,
+     "cobertura": 0.562768068039988,
+     "pct_C2": 37.5
+    },
+    "delta_prec": 0.04166666666666663,
+    "delta_prec_ic95": [
+     0.014349631224409418,
+     0.06999842655719889
+    ],
+    "delta_lift": 0.45538224784350056,
+    "delta_lift_ic95": [
+     0.14999243225379388,
+     0.7978981039136432
+    ],
+    "delta_cobertura": 0.032488793775855784,
+    "delta_cobertura_ic95": [
+     0.008660306015814972,
+     0.054962147751947577
+    ]
+   },
+   {
+    "alvo": "dias10",
+    "detector": "iforest_5vars",
+    "individual": {
+     "prec": 0.4979166666666666,
+     "lift": 5.61500442097497,
+     "cobertura": 0.40022745310025315,
+     "pct_C2": 24.791666666666668
+    },
+    "todas": {
+     "prec": 0.3916666666666666,
+     "lift": 4.431943347609968,
+     "cobertura": 0.31576915962321067,
+     "pct_C2": 24.583333333333332
+    },
+    "delta_prec": 0.10625000000000001,
+    "delta_prec_ic95": [
+     0.06731772183728729,
+     0.1460139733434804
+    ],
+    "delta_lift": 1.1830610733650024,
+    "delta_lift_ic95": [
+     0.735845231327666,
+     1.6845764070996088
+    ],
+    "delta_cobertura": 0.08445829347704248,
+    "delta_cobertura_ic95": [
+     0.055619346499595795,
+     0.11394092988448537
+    ]
+   },
+   {
+    "alvo": "novos",
+    "detector": "persistencia",
+    "individual": {
+     "prec": 0.13749999999999998,
+     "lift": 5.933951308119265,
+     "cobertura": 0.44556940841770565,
+     "pct_C2": 31.458333333333336
+    },
+    "todas": {
+     "prec": 0.11875000000000001,
+     "lift": 5.113248891306167,
+     "cobertura": 0.3840996569324743,
+     "pct_C2": 47.91666666666667
+    },
+    "delta_prec": 0.018749999999999975,
+    "delta_prec_ic95": [
+     0.002272145152637893,
+     0.036971262262296765
+    ],
+    "delta_lift": 0.8207024168130976,
+    "delta_lift_ic95": [
+     0.10754227405008399,
+     1.6224336654403928
+    ],
+    "delta_cobertura": 0.06146975148523137,
+    "delta_cobertura_ic95": [
+     0.0069427005490513855,
+     0.11643061166825042
+    ]
+   },
+   {
+    "alvo": "novos",
+    "detector": "contagem",
+    "individual": {
+     "prec": 0.14166666666666666,
+     "lift": 6.101028679608401,
+     "cobertura": 0.4581311187348339,
+     "pct_C2": 29.375
+    },
+    "todas": {
+     "prec": 0.125,
+     "lift": 5.4010950966446325,
+     "cobertura": 0.4055622960421722,
+     "pct_C2": 39.166666666666664
+    },
+    "delta_prec": 0.016666666666666663,
+    "delta_prec_ic95": [
+     0.0021374728943421607,
+     0.033044387902812174
+    ],
+    "delta_lift": 0.6999335829637685,
+    "delta_lift_ic95": [
+     0.046710264445727005,
+     1.4362361374827473
+    ],
+    "delta_cobertura": 0.05256882269266172,
+    "delta_cobertura_ic95": [
+     0.004355217441280382,
+     0.10400374267475439
+    ]
+   },
+   {
+    "alvo": "novos",
+    "detector": "logreg",
+    "individual": {
+     "prec": 0.1375,
+     "lift": 5.912137582629069,
+     "cobertura": 0.44402142080160656,
+     "pct_C2": 28.333333333333332
+    },
+    "todas": {
+     "prec": 0.11875,
+     "lift": 5.134753193596072,
+     "cobertura": 0.38540707890553094,
+     "pct_C2": 34.79166666666667
+    },
+    "delta_prec": 0.018750000000000017,
+    "delta_prec_ic95": [
+     -0.001116778655465472,
+     0.03881587147397998
+    ],
+    "delta_lift": 0.7773843890329966,
+    "delta_lift_ic95": [
+     -0.07315749204627094,
+     1.6572082323685682
+    ],
+    "delta_cobertura": 0.05861434189607562,
+    "delta_cobertura_ic95": [
+     -0.0028265735229990375,
+     0.1241252078713969
+    ]
+   },
+   {
+    "alvo": "novos",
+    "detector": "iforest_5vars",
+    "individual": {
+     "prec": 0.08958333333333333,
+     "lift": 3.8934925250327725,
+     "cobertura": 0.292234959417622,
+     "pct_C2": 27.708333333333332
+    },
+    "todas": {
+     "prec": 0.08333333333333334,
+     "lift": 3.6380574847293117,
+     "cobertura": 0.2728537360890302,
+     "pct_C2": 19.166666666666668
+    },
+    "delta_prec": 0.006249999999999992,
+    "delta_prec_ic95": [
+     -0.014199576373030744,
+     0.027876176050207903
+    ],
+    "delta_lift": 0.25543504030346087,
+    "delta_lift_ic95": [
+     -0.6742993292317527,
+     1.1912044499445253
+    ],
+    "delta_cobertura": 0.019381223328591823,
+    "delta_cobertura_ic95": [
+     -0.051993874345926054,
+     0.08985107531138074
+    ]
+   }
+  ],
+  "tetos_por_mes": [
+   {
+    "t": 2,
+    "alvo": "dias10",
+    "N": 1670,
+    "P": 156,
+    "K": 120,
+    "prevalencia": 0.09341317365269461,
+    "precisao_max": 1.0,
+    "cobertura_max": 0.7692307692307693,
+    "lift_max": 10.705128205128206
+   },
+   {
+    "t": 2,
+    "alvo": "novos",
+    "N": 1586,
+    "P": 38,
+    "K": 120,
+    "prevalencia": 0.02395964691046658,
+    "precisao_max": 0.31666666666666665,
+    "cobertura_max": 1.0,
+    "lift_max": 13.216666666666667
+   },
+   {
+    "t": 3,
+    "alvo": "dias10",
+    "N": 1691,
+    "P": 159,
+    "K": 120,
+    "prevalencia": 0.09402720283855706,
+    "precisao_max": 1.0,
+    "cobertura_max": 0.7547169811320755,
+    "lift_max": 10.635220125786164
+   },
+   {
+    "t": 3,
+    "alvo": "novos",
+    "N": 1606,
+    "P": 34,
+    "K": 120,
+    "prevalencia": 0.021170610211706103,
+    "precisao_max": 0.2833333333333333,
+    "cobertura_max": 1.0,
+    "lift_max": 13.383333333333333
+   },
+   {
+    "t": 4,
+    "alvo": "dias10",
+    "N": 1692,
+    "P": 147,
+    "K": 120,
+    "prevalencia": 0.08687943262411348,
+    "precisao_max": 1.0,
+    "cobertura_max": 0.8163265306122449,
+    "lift_max": 11.510204081632653
+   },
+   {
+    "t": 4,
+    "alvo": "novos",
+    "N": 1607,
+    "P": 37,
+    "K": 120,
+    "prevalencia": 0.023024268823895456,
+    "precisao_max": 0.30833333333333335,
+    "cobertura_max": 1.0,
+    "lift_max": 13.391666666666667
+   },
+   {
+    "t": 5,
+    "alvo": "dias10",
+    "N": 1680,
+    "P": 136,
+    "K": 120,
+    "prevalencia": 0.08095238095238096,
+    "precisao_max": 1.0,
+    "cobertura_max": 0.8823529411764706,
+    "lift_max": 12.352941176470587
+   },
+   {
+    "t": 5,
+    "alvo": "novos",
+    "N": 1596,
+    "P": 38,
+    "K": 120,
+    "prevalencia": 0.023809523809523808,
+    "precisao_max": 0.31666666666666665,
+    "cobertura_max": 1.0,
+    "lift_max": 13.3
+   }
+  ]
+ },
+ "tost_exposicao_intensa_v311": {
+  "regra": ">=3 flashes GLM em [-10,0) min, <=25 km; eventos C2 n>=300, sem ANEEL/NAS-Reboot; controle limpo original.",
+  "n_exposto": 24,
+  "n_controle": 11,
+  "exploratoria": true,
+  "margem_sem_calibracao_hardware_s": 15,
+  "med_exposto_min": 1.7208333333333332,
+  "med_controle_min": 1.8666666666666667,
+  "hl_s": -3.2500000000000084,
+  "hl_ic95_s": [
+   -12.00000000000001,
+   3.999999999999999
+  ],
+  "tost_p": {
+   "9": 0.1240122851777859,
+   "12": 0.03917120361530764,
+   "15": 0.006093398391507042
+  }
+ },
+ "ambiente_v311": {
+  "python": "3.12.10",
+  "plataforma": "Windows-11-10.0.28000-SP0",
+  "pacotes": {
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "matplotlib": "3.11.2"
+  }
+ },
+ "qp3_ablacao_inferencia_v312": {
+  "familia": "8 diferencas de lift: 4 metodos x 2 alvos individuais; nao e a familia QP2.",
+  "metodo": "Bootstrap basico pareado por assinante, mesmos pesos nos quatro meses e oito contrastes; Bonferroni alpha/8.",
+  "B": 50000,
+  "semente": 312,
+  "nivel_individual_bonferroni": 0.99375,
+  "cobertura_familiar_nominal": 0.95,
+  "condicionado_a_rankings": true,
+  "limites": "Cobertura aproximada depende do bootstrap e da intercambialidade entre assinantes; nao incorpora reajuste, novos meses ou provedores.",
+  "contrastes": [
+   {
+    "alvo": "dias10",
+    "detector": "persistencia",
+    "lift_todas": 8.05896064582098,
+    "lift_individual": 8.348588637801518,
+    "delta_lift": 0.289627991980538,
+    "ic95_basic_inf": -0.04371561327323248,
+    "ic95_basic_sup": 0.5894370763744583,
+    "ic_familiar95_basic_bonf_inf": -0.1966997825733735,
+    "ic_familiar95_basic_bonf_sup": 0.7020533127116554,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "dias10",
+    "detector": "contagem",
+    "lift_todas": 6.740514136230206,
+    "lift_individual": 7.093375966133914,
+    "delta_lift": 0.3528618299037083,
+    "ic95_basic_inf": 0.07445805519950366,
+    "ic95_basic_sup": 0.5937290710848901,
+    "ic_familiar95_basic_bonf_inf": -0.05788559390518355,
+    "ic_familiar95_basic_bonf_sup": 0.6864629222645797,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "dias10",
+    "detector": "logreg",
+    "lift_todas": 7.894883631367399,
+    "lift_individual": 8.3502658792109,
+    "delta_lift": 0.45538224784350056,
+    "ic95_basic_inf": 0.10441640898957782,
+    "ic95_basic_sup": 0.7623287938761255,
+    "ic_familiar95_basic_bonf_inf": -0.0439972110720086,
+    "ic_familiar95_basic_bonf_sup": 0.8825923453937586,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "dias10",
+    "detector": "iforest_5vars",
+    "lift_todas": 4.431943347609968,
+    "lift_individual": 5.61500442097497,
+    "delta_lift": 1.1830610733650024,
+    "ic95_basic_inf": 0.6831003503538626,
+    "ic95_basic_sup": 1.6313171336367756,
+    "ic_familiar95_basic_bonf_inf": 0.48174073082766666,
+    "ic_familiar95_basic_bonf_sup": 1.7976121306058528,
+    "sinal_positivo_ajustado": true,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "novos",
+    "detector": "persistencia",
+    "lift_todas": 5.113248891306167,
+    "lift_individual": 5.933951308119265,
+    "delta_lift": 0.8207024168130976,
+    "ic95_basic_inf": 0.04100579879771371,
+    "ic95_basic_sup": 1.5514760504809233,
+    "ic_familiar95_basic_bonf_inf": -0.3030732888789083,
+    "ic_familiar95_basic_bonf_sup": 1.8374709619509717,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "novos",
+    "detector": "contagem",
+    "lift_todas": 5.4010950966446325,
+    "lift_individual": 6.101028679608401,
+    "delta_lift": 0.6999335829637685,
+    "ic95_basic_inf": 0.006502863089236088,
+    "ic95_basic_sup": 1.344461926717883,
+    "ic_familiar95_basic_bonf_inf": -0.29174190368391373,
+    "ic_familiar95_basic_bonf_sup": 1.5891397109317842,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "novos",
+    "detector": "logreg",
+    "lift_todas": 5.134753193596072,
+    "lift_individual": 5.912137582629069,
+    "delta_lift": 0.7773843890329966,
+    "ic95_basic_inf": -0.11160984905986004,
+    "ic95_basic_sup": 1.6167993332409092,
+    "ic_familiar95_basic_bonf_inf": -0.5073703588791845,
+    "ic_familiar95_basic_bonf_sup": 1.9603234814680786,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   },
+   {
+    "alvo": "novos",
+    "detector": "iforest_5vars",
+    "lift_todas": 3.6380574847293117,
+    "lift_individual": 3.8934925250327725,
+    "delta_lift": 0.25543504030346087,
+    "ic95_basic_inf": -0.706415313308371,
+    "ic95_basic_sup": 1.2063155532286036,
+    "ic_familiar95_basic_bonf_inf": -1.1111505099120929,
+    "ic_familiar95_basic_bonf_sup": 1.6170907593317418,
+    "sinal_positivo_ajustado": false,
+    "B": 50000,
+    "semente": 312
+   }
+  ]
+ },
+ "qp1_nulos_sincronismo_v312": {
+  "observado": {
+   "blocos": 394,
+   "eventos_fundidos": 318,
+   "pico_assinantes": 1124
+  },
+  "todas_as_quedas": 140440,
+  "replicas_por_cenario": 10000,
+  "sementes": {
+   "minutos": 312,
+   "dias_inteiros": 313
+  },
+  "resumo": [
+   {
+    "cenario": "minutos",
+    "metrica": "blocos",
+    "B": 10000,
+    "semente": 312,
+    "media": 0.023,
+    "desvio_padrao": 0.15123917260000092,
+    "erro_MC_media": 0.001512391726000009,
+    "ic95_MC_normal_inf": 0.02003571221703998,
+    "ic95_MC_normal_sup": 0.02596428778296002,
+    "minimo": 0,
+    "maximo": 2,
+    "q025": 0.0,
+    "mediana": 0.0,
+    "q975": 0.0,
+    "total": 230,
+    "observado": 394
+   },
+   {
+    "cenario": "minutos",
+    "metrica": "eventos_fundidos",
+    "B": 10000,
+    "semente": 312,
+    "media": 0.023,
+    "desvio_padrao": 0.15123917260000092,
+    "erro_MC_media": 0.001512391726000009,
+    "ic95_MC_normal_inf": 0.02003571221703998,
+    "ic95_MC_normal_sup": 0.02596428778296002,
+    "minimo": 0,
+    "maximo": 2,
+    "q025": 0.0,
+    "mediana": 0.0,
+    "q975": 0.0,
+    "total": 230,
+    "observado": 318
+   },
+   {
+    "cenario": "minutos",
+    "metrica": "pico_assinantes",
+    "B": 10000,
+    "semente": 312,
+    "media": 8.0957,
+    "desvio_padrao": 0.6398300151171594,
+    "erro_MC_media": 0.006398300151171594,
+    "ic95_MC_normal_inf": 8.083159331703705,
+    "ic95_MC_normal_sup": 8.108240668296297,
+    "minimo": 7,
+    "maximo": 12,
+    "q025": 7.0,
+    "mediana": 8.0,
+    "q975": 9.0,
+    "total": 80957,
+    "observado": 1124
+   },
+   {
+    "cenario": "dias_inteiros",
+    "metrica": "blocos",
+    "B": 10000,
+    "semente": 313,
+    "media": 529.6056,
+    "desvio_padrao": 31.02274793968086,
+    "erro_MC_media": 0.31022747939680856,
+    "ic95_MC_normal_inf": 528.9975541403822,
+    "ic95_MC_normal_sup": 530.2136458596177,
+    "minimo": 429,
+    "maximo": 686,
+    "q025": 472.0,
+    "mediana": 528.0,
+    "q975": 593.0,
+    "total": 5296056,
+    "observado": 394
+   },
+   {
+    "cenario": "dias_inteiros",
+    "metrica": "eventos_fundidos",
+    "B": 10000,
+    "semente": 313,
+    "media": 529.1333,
+    "desvio_padrao": 30.860566562635505,
+    "erro_MC_media": 0.30860566562635505,
+    "ic95_MC_normal_inf": 528.5284328953724,
+    "ic95_MC_normal_sup": 529.7381671046276,
+    "minimo": 429,
+    "maximo": 685,
+    "q025": 472.0,
+    "mediana": 528.0,
+    "q975": 592.0,
+    "total": 5291333,
+    "observado": 318
+   },
+   {
+    "cenario": "dias_inteiros",
+    "metrica": "pico_assinantes",
+    "B": 10000,
+    "semente": 313,
+    "media": 18.8922,
+    "desvio_padrao": 1.4680581321827644,
+    "erro_MC_media": 0.014680581321827644,
+    "ic95_MC_normal_inf": 18.863426060609218,
+    "ic95_MC_normal_sup": 18.92097393939078,
+    "minimo": 16,
+    "maximo": 29,
+    "q025": 17.0,
+    "mediana": 19.0,
+    "q975": 22.0,
+    "total": 188922,
+    "observado": 1124
+   }
+  ],
+  "interpretacao": "Sensibilidade a sincronismo sob nulos especificados; nao taxa real de falsos alarmes nem teste calibrado de causalidade.",
+  "pressupostos": "Deslocamentos circulares uniformes independentes por assinante no semestre. Minutos rompe hora/calendario; dias preserva hora e rompe mes/dia da semana; emendas circulares e nao estacionariedade limitam validade."
+ },
+ "ambiente_v312": {
+  "python": "3.12.10",
+  "plataforma": "Windows-11-10.0.28000-SP0",
+  "pacotes": {
+   "numpy": "2.5.5",
+   "pandas": "3.1.2",
+   "scipy": "1.18.1",
+   "scikit-learn": "1.9.1",
+   "matplotlib": "3.11.2"
+  }
+ },
+ "revisao_v312": {
+  "versao": "3.12",
+  "protocolo_sha256": "bed37bb833c1420c7629227978ec36fb23be646636b0c0ae8973d4f0f571a366",
+  "analises_exploratorias": true,
+  "nova_coleta": false,
+  "matriz_2x2_executada": false
+ },
+ "qp1_sensibilidade_amplitude_v313": {
+  "versao": "3.13",
+  "exploratoria_pos_analise": true,
+  "detector_alterado": false,
+  "unidade_volume": "Registros de quedas nos blocos coletivos de cada evento fundido; nao soma dos picos.",
+  "cenarios": [
+   {
+    "corte_pico": 30,
+    "eventos_menores": 130,
+    "eventos_restantes": 188,
+    "soma_picos_menores": 2015,
+    "soma_picos_total": 66849,
+    "pct_soma_picos_menores": 3.014256009813161,
+    "quedas_menores": 2237,
+    "quedas_coletivas": 73089,
+    "quedas_restantes": 70852,
+    "quedas_total": 140440,
+    "pct_volume_coletivo_menores": 3.060652081708602,
+    "pct_quedas_total_restantes": 50.45001424095699
+   },
+   {
+    "corte_pico": 50,
+    "eventos_menores": 154,
+    "eventos_restantes": 164,
+    "soma_picos_menores": 2913,
+    "soma_picos_total": 66849,
+    "pct_soma_picos_menores": 4.357582013193914,
+    "quedas_menores": 3301,
+    "quedas_coletivas": 73089,
+    "quedas_restantes": 69788,
+    "quedas_total": 140440,
+    "pct_volume_coletivo_menores": 4.516411498310279,
+    "pct_quedas_total_restantes": 49.69239532896611
+   },
+   {
+    "corte_pico": 100,
+    "eventos_menores": 170,
+    "eventos_restantes": 148,
+    "soma_picos_menores": 4081,
+    "soma_picos_total": 66849,
+    "pct_soma_picos_menores": 6.104803362802735,
+    "quedas_menores": 4636,
+    "quedas_coletivas": 73089,
+    "quedas_restantes": 68453,
+    "quedas_total": 140440,
+    "pct_volume_coletivo_menores": 6.342951743764451,
+    "pct_quedas_total_restantes": 48.74181144972942
+   }
+  ]
  }
 }
