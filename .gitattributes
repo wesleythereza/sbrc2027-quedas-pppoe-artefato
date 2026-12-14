@@ -1,0 +1,12 @@
+# Exact bytes by default, including PDFs, gzip and historical evidence.
+* -text
+/dados/*.csv text eol=lf
+/codigo/*.py text eol=lf
+/resultados/*.csv text eol=lf
+/resultados/*.json text eol=lf
+/resultados/*.tex text eol=lf
+/manuscrito/*.tex text eol=lf
+/README.md text eol=lf
+/VERSION text eol=lf
+/MANIFEST.sha256 text eol=lf
+/.gitattributes text eol=lf

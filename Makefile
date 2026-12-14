@@ -10,5 +10,6 @@ teste:
 	python3 codigo/verificar_v312.py
 	python3 codigo/verificar_v313.py
 	python3 codigo/verificar_v314.py
+	python3 codigo/verificar_v315.py
 setup:
 	python3 -m pip install -r requirements-lock.txt

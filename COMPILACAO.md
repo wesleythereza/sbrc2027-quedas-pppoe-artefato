@@ -1,4 +1,4 @@
-# Compilação do artigo v3.14
+# Compilação do artigo v3.15
 
 O projeto LaTeX está em `manuscrito/`, com documento principal `main.tex`, bibliografia `referencias.bib`, estilo SBC original e cinco figuras vetoriais. Autores e afiliação permanecem explícitos.
 
@@ -16,7 +16,7 @@ latexmk -pdf main.tex
 
 Regenerar primeiro as análises com `python -I codigo/pipeline.py --output resultados-regenerados`, na raiz do artefato. As figuras distribuídas em `manuscrito/` correspondem às cópias de `resultados/`; após uma reprodução, copie os cinco PDFs `fig_*.pdf` para `manuscrito/` se desejar recompilar usando as novas cópias. Os números no texto e nas tabelas foram conferidos contra `results.json` e os CSVs; não há conexão de rede durante a análise científica.
 
-O PDF submetível é `manuscrito/main.pdf`. Não alterar margens, tamanho da fonte ou espaçamento para fazê-lo caber. A versão final desta revisão deve ter no máximo 14 páginas, incluindo referências, e um link URI funcional para a release v3.14.
+O PDF submetível é `manuscrito/main.pdf`. Não alterar margens, tamanho da fonte ou espaçamento para fazê-lo caber. A versão final desta revisão deve ter no máximo 14 páginas, incluindo referências, e um link URI funcional para a release v3.15.
 
 O idioma inglês do abstract é registrado por `babelprovide` usando as regras inglesas disponíveis no formato TeX. `links.tex` prefere hyperref quando instalado; no ambiente Tectonic com cache reduzido usa os specials de link URI de dvipdfmx. A presença e o destino da anotação URI são conferidos no PDF compilado.
 

@@ -1,24 +1,32 @@
-# Artefato SBRC 2027 - versao 3.14
+# Artefato SBRC 2027 - versão 3.15
 
-**O que o relatorio PPPoE revela sobre quedas em um provedor regional: energia, relampagos e triagem de assinantes instaveis.**
+**O que o relatório PPPoE revela sobre quedas em um provedor regional: energia, relâmpagos e triagem de assinantes instáveis.**
 
-PDF e fontes: [manuscrito/main.pdf](manuscrito/main.pdf), [main.tex](manuscrito/main.tex). Versao: [v3.14](https://github.com/wesleythereza/sbrc2027-quedas-pppoe-artefato/releases/tag/v3.14). As versoes publicadas anteriores permanecem historicas.
+Artigo e fontes: [PDF](manuscrito/main.pdf), [LaTeX](manuscrito/main.tex). Distribuição congelada: [release v3.15](https://github.com/wesleythereza/sbrc2027-quedas-pppoe-artefato/releases/tag/v3.15). Versões anteriores são históricas e não foram movidas.
 
-## Instalar e conferir o pacote
+## 1. Conteúdo e requisitos
 
-Python 3.12.10 no Windows foi usado na execucao desta revisao; versoes exatas em [requirements-lock.txt](requirements-lock.txt). Instalar dependencias requer rede; a analise usa somente os dados locais, CPU e nenhuma GPU.
+Dados sanitizados de 283.397 sessões e 1.922 assinantes, janeiro-junho/2022; código, resultados, fontes e manifesto SHA-256. A análise usa somente dados locais, CPU e nenhuma GPU. A instalação inicial das dependências requer Internet; versões exatas estão em [requirements-lock.txt](requirements-lock.txt).
+
+Ambiente de execução própria: Windows/Python 3.12.10. Tempos e pico de memória medidos, comandos e limites das verificações estão em [docs/VALIDACAO_V315.json](docs/VALIDACAO_V315.json). Esses números caracterizam a máquina usada, não garantem o mesmo desempenho em outra CPU. Reprodução Linux desta versão não foi executada pela equipe nesta revisão; a proveniência de relatos externos anteriores está na documentação técnica, sem reivindicação de execução própria ou de identidade binária entre sistemas.
+
+## 2. Instalação e teste mínimo
+
+Extraia o ZIP da release ou obtenha a tag v3.15. A política [.gitattributes](.gitattributes) fixa LF para os CSVs textuais e os fontes atuais; arquivos binários e evidências históricas preservam seus bytes. O manifesto deve passar nas duas formas de distribuição.
 
 ```sh
 python -m venv .venv
-# Ativar conforme o sistema operacional.
+# Ative o ambiente conforme seu sistema operacional.
 python -m pip install -r requirements-lock.txt
 python codigo/verificar_manifesto.py
 python codigo/teste_minimo.py
 ```
 
-O teste minimo reconstitui corpus, assinantes, 52% de quedas coletivas e 318 eventos. O manifesto verifica os bytes exatos de TODOS os arquivos finais do pacote, incluindo PDFs; execute-o antes de regenerar arquivos. O checksum externo identifica especificamente o ZIP da release.
+O teste mínimo confere corpus, assinantes, 52% de quedas coletivas e 318 eventos. Seu tempo medido está no registro de validação. O manifesto verifica os bytes exatos de todos os arquivos finais, incluindo PDFs. Execute-o antes de regenerar saídas. O checksum externo identifica o ZIP específico da release.
 
-## Reproduzir sem sobrescrever a distribuicao
+## 3. Reprodução integral em pasta separada
+
+No ambiente do shell, defina OPENBLAS_NUM_THREADS=1, OMP_NUM_THREADS=1 e MKL_NUM_THREADS=1 para limitar as bibliotecas numéricas a uma thread. Na raiz do artefato:
 
 ```sh
 python -I codigo/pipeline.py --output resultados-regenerados
@@ -27,44 +35,45 @@ python codigo/verificar_revisao.py --output resultados-regenerados --reports ver
 python codigo/verificar_v312.py --output resultados-regenerados --reports verificacoes-locais
 python codigo/verificar_v313.py --output resultados-regenerados --reports verificacoes-locais
 python codigo/verificar_v314.py --output resultados-regenerados --reports verificacoes-locais
+python codigo/verificar_v315.py --output resultados-regenerados --reports verificacoes-locais
 ```
 
-A execucao integral inclui 50.000 reamostragens pareadas da ablacao, 20.000 simulacoes dos nulos do detector e a nova sensibilidade. Reserve dezenas de minutos conforme a CPU. Definir OPENBLAS_NUM_THREADS=1, OMP_NUM_THREADS=1 e MKL_NUM_THREADS=1 antes de executar ajuda a controlar desempenho. Nao e necessario estar na pasta codigo nem depender do sys.path do launcher. O comando sem --output conserva o comportamento antigo de gravar em resultados/; prefira sempre a pasta separada.
+A execução inclui 50.000 reamostragens pareadas da ablação, 20.000 simulações dos nulos do detector e 27 células da sensibilidade por amplitude. Reserve dezenas de minutos conforme a CPU. A opção --output evita sobrescrever a distribuição; sem ela, a pipeline grava em resultados/. Os módulos são resolvidos por caminho derivado de __file__, inclusive sob python -I.
 
-CSV e CSV.GZ usam LF explicito; gzip usa mtime=0. As figuras usam DejaVu Serif distribuida com Matplotlib e omitem datas PDF variaveis. Os cinco fig_*_dados.json registram curvas, rotulos e limites dos eixos. O comparador exige o mesmo conjunto de saidas, colunas, linhas e rotulos; tolerancias numericas rtol=1e-10 e atol=1e-12. Apenas ambiente_v311 e ambiente_v312 sao separados como metadados ambientais, conservados no relatorio de comparacao. Nao sao ignorados campos cientificos.
+## 4. Integridade e comparação científica
 
-Integridade binaria e reproducao cientifica sao verificacoes diferentes: o comparador nao exige os mesmos bytes dos PDFs, mas exige os dados das cinco figuras. Inspecao visual de fontes, legendas e layout continua necessaria. Nao excluir PDFs do manifesto nem normalizar silenciosamente seus hashes. Plataformas de entrega podem reprocessar copias avulsas: o PDF dentro do ZIP e identificado pelo manifesto estrito.
+CSV/CSV.GZ gerados usam LF, gzip usa mtime=0 e figuras usam DejaVu Serif fornecida com Matplotlib, sem datas PDF variáveis. Os cinco fig_*_dados.json registram linhas, barras, caixas, rótulos e eixos. O comparador exige as mesmas 30 saídas, colunas, linhas e rótulos; tolerâncias rtol=1e-10 e atol=1e-12. Os campos ambiente_v311 e ambiente_v312 são comparados como metadados ambientais separados, conservados no relatório; nenhum campo científico é excluído.
 
-## Resultados e perguntas do artigo
+SHA-256 da distribuição e reprodução científica são contratos distintos. O comparador científico não exige os mesmos bytes dos PDFs regenerados, mas exige os dados das cinco figuras. Inspeção visual permanece necessária. O manifesto é estrito: não normaliza hashes nem exclui PDFs. A cópia avulsa de um PDF pode ser reprocessada pela plataforma que o entrega; o PDF contido no ZIP é certificado pelo manifesto desse ZIP.
 
-| Resultado | Arquivo/chave em resultados/ |
+## 5. Experimentos por tabela e figura
+
+| Artigo | Resultados em resultados/ |
 |---|---|
-| Corpus e separacao coletiva/individual | qp1_mes.csv; results.json: sessoes, assinantes, quedas, eventos, pct_massa |
-| Amplitude e volume | eventos_volume_v313.csv; qp1_amplitude_volume_v313.csv |
-| Nulos do sincronismo | detector_nulos_resumo_v312.csv; detector_nulos_replicas_v312.csv.gz |
-| Coincidencia e excesso externo principal | results.json: raios.cobertura_nulo_excesso e raios.cobertura_excesso_dias_tempestade |
-| Nova sensibilidade por amplitude | qp2_amplitude_sensibilidade_v314.csv; qp2_sensibilidade_amplitude_v314 em results.json |
-| Familia primaria de oito testes QP2 | qp2_familia_primaria_8 e qp2_familia_primaria_8_episodio em results.json |
-| Contraste pareado em A | contraste_A_pareado.csv |
-| Reconexao, sobreviventes e GLM intenso | c2_sessoes_ativas_e_dispersao, religamento_equivalencia_e_regressao e tost_exposicao_intensa_v311 em results.json |
-| Triagem dos sete metodos | qp3_4pares_unificado em results.json; tab_qp3.tex |
-| Ablacao, alertas e oito ICs ajustados | ablacao_coletivas_por_mes.csv; ablacao_coletivas_alertas.csv; ablacao_inferencia_familiar_v312.csv |
-| 50.000 replicas dos oito contrastes | ablacao_bootstrap_lift_v312.csv.gz |
-| Dados das cinco figuras | fig_*_dados.json; PDFs fig_*.pdf |
+| Tabelas 1-2; corpus e separação | results.json; qp1_mes.csv; tab_qp1.tex |
+| Figura 1; amplitude e horário | fig_eventos*, fig_horario*; eventos_volume_v313.csv; qp1_amplitude_volume_v313.csv |
+| Nulos do sincronismo, §5.1 | detector_nulos_resumo_v312.csv; detector_nulos_replicas_v312.csv.gz |
+| Tabela 3; coincidência e excesso | results.json: raios.cobertura_por_gatilho, cobertura_nulo_excesso, cobertura_excesso_dias_tempestade |
+| Sensibilidade por amplitude, §5.2 | qp2_amplitude_sensibilidade_v314.csv; results.json: qp2_sensibilidade_amplitude_v314 |
+| Tabela 4; oito testes primários | results.json: qp2_familia_primaria_8, energia, raios; energia.csv |
+| Figura 2; energia e pareamento | fig_energia*; contraste_A_pareado.csv; results.json: contraste_A_pareado_v311 |
+| Tabela 5; controles externos | results.json: energia, raios, qp2_familia_primaria_8_episodio |
+| Reconexão e sobreviventes, §5.2 | results.json: c2_sessoes_ativas_e_dispersao, religamento_por_tamanho, religamento_equivalencia_e_regressao, tost_exposicao_intensa_v311 |
+| Tabela 6; sete métodos | results.json: qp3_4pares_unificado; tab_qp3.tex; fig_lift* |
+| Tabela 7; ablação e oito ICs | ablacao_coletivas_por_mes.csv; ablacao_coletivas_alertas.csv; ablacao_inferencia_familiar_v312.csv; ablacao_bootstrap_lift_v312.csv.gz |
+| Tetos e resultados mensais | qp3_tetos_por_mes.csv; qp3_lift_teto_por_mes_v312.csv |
+| Figura do procedimento, documentação | fig_metodo* |
 
-Os ICs ajustados da ablacao sao bootstrap basico/Bonferroni, condicionados aos rankings. Os ICs percentis marginais historicos v3.11 nao sao a inferencia conjunta da Tabela 7. Ausencia de exclusao de zero nao demonstra equivalencia. As diferencas de lift sao calculadas antes do arredondamento.
+## 6. Validação e limites de uso
 
-## Protocolo, evidencias e limites
+[REGISTRO_V315](docs/REGISTRO_V315.md) descreve alterações e a normalização LF, sem mudança do conteúdo científico. [VALIDACAO_V315](docs/VALIDACAO_V315.json) registra reprodução, tempos e comparações. Os verificadores estão em codigo/ e seus relatórios em docs/verificacoes/. [COMPILACAO](COMPILACAO.md) documenta a geração do PDF com modelo SBC original e até 14 páginas. O histórico está em docs/historico/ e nos registros de versões anteriores; suas afirmações e hashes referem-se àquelas versões.
 
-- [PROTOCOLO_V314.md](PROTOCOLO_V314.md): nove recortes x tres categorias, 10.000 replicas por celula, sementes e operadores. A estratificacao e exploratoria e posterior a observacao dos resultados. Mantem os 318 eventos e nao muda detector, alvo ou familia principal. ICs nominais nao corrigem selecao ou multiplicidade.
-- [docs/REGISTRO_V314.md](docs/REGISTRO_V314.md): mudancas e validacoes desta revisao. Evidencias atuais em docs/evidencias/ e verificadores em docs/verificacoes/.
-- [docs/historico/](docs/historico/): protocolos, registros, verificacoes e reproducoes anteriores. Os caminhos e declaracoes desses documentos referem-se as respectivas versoes historicas.
-- [COMPILACAO.md](COMPILACAO.md): compilar o artigo com estilo SBC original, autores explicitos e 14 paginas no maximo.
+O estudo é observacional e retrospectivo, de um provedor e um semestre. Excesso temporal não atribui causas, e seu complemento não é fração de causas internas. O máximo simulado 29 não classifica eventos reais nem calibra falsos alarmes. A sensibilidade por amplitude é pós-análise, com ICs nominais; não demonstra diferenças entre estratos nem robustez universal de QP2/QP3. H1/H2 permanecem hipóteses. A inferência da ablação condiciona nos rankings e usa oito ICs básicos/Bonferroni; os ICs marginais históricos não substituem esse ajuste. Diferenças são calculadas antes do arredondamento. Ausência de ganho detectado não demonstra equivalência de classificadores.
 
-O estudo e observacional: um provedor, janeiro-junho/2022. Excesso temporal nao atribui causas e seu complemento nao e fracao de causas internas. Maximo simulado 29 nao classifica eventos individuais nem valida fisicamente os maiores. A nova sensibilidade nao demonstra robustez de todos os estimandos QP2/QP3. H1/H2 permanecem hipoteses; recorrencia e composicao C2 nao equivalem a defeitos confirmados por chamados. Novos provedores, periodos, topologia e validacao de manutencao sao trabalhos futuros.
+Novos provedores, períodos, topologia, chamados e eficácia de manutenção são trabalhos futuros. Não há DOI nem selo CTA reivindicado.
 
-Nao foi executada reproducao Linux nesta revisao. O parecer da v3.13 relata execucao em Linux/Python 3.13, com diferencas de serializacao/fontes e concordancia cientifica; esse relato e atribuido ao avaliador, nao apresentado como execucao propria. Nao ha reivindicacao de selo CTA ou DOI.
+## 7. Dados, licenças e segurança
 
-## Dados, licencas e privacidade
+Código MIT; dados CC BY 4.0, conforme autorização descrita no artigo. Os relatórios originais com dados pessoais não são distribuídos. Nomes, logins, IPs, MACs e volumes foram removidos; IDs aleatórios não têm tabela de correspondência. Horários foram truncados ao minuto após o cálculo de reconexão. Identificadores de conjuntos/estações foram removidos, UCs discretizadas e distâncias GLM agrupadas em 25/50 km.
 
-dados/ conserva os seis insumos sanitizados da v3.13. Codigo MIT; dados CC BY 4.0 conforme autorizacao previamente descrita. Os relatorios originais com dados pessoais nao sao distribuidos. Nome, login, IP, MAC e volumes foram removidos; IDs pseudonimos nao tem tabela de correspondencia; horarios foram truncados ao minuto apos calcular reconexao. Nas fontes externas, identificadores de conjuntos/estacoes/distribuidoras foram removidos, UCs discretizadas e distancias GLM agrupadas em 25/50 km. Essa sanitizacao reduz, mas nao elimina, risco de reidentificacao temporal. Nao tentar identificar assinantes, provedor ou municipios A/B. O artigo preserva autoria academica explicita.
+A sanitização reduz, mas não elimina, risco de reidentificação temporal. Não tentar identificar assinantes, provedor ou municípios A/B. A pipeline lê os arquivos locais e escreve somente na pasta de saída escolhida; não instala serviços, não requer administrador, não usa credenciais e não transmite dados durante as análises. Instale dependências em ambiente virtual e preserve os originais antes de regenerar resultados. Autoria acadêmica explícita e declaração de IA estão no artigo.
