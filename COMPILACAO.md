@@ -2,7 +2,7 @@
 
 O projeto LaTeX está em `manuscrito/`, com documento principal `main.tex`, bibliografia `referencias.bib`, estilo SBC original e cinco figuras vetoriais. Autores e afiliação permanecem explícitos.
 
-Opção usada nesta revisão: Tectonic 0.17.0+20260731, com recursos TeX já disponíveis no ambiente. Na pasta `manuscrito/`:
+Opções usadas nesta revisão: Tectonic 0.17.0+20260731 nas rodadas intermediárias e, no PDF final, XeLaTeX (TeX Live 2023/Debian) com BibTeX e três passagens. Nessa distribuição o hyperref conflita com o babel instalado, então o build final usou o caminho de `links.tex` sem hyperref, o mesmo de Tectonic (specials de link do dvipdfmx). Com Tectonic, na pasta `manuscrito/`:
 
 ```sh
 tectonic --keep-logs main.tex

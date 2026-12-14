@@ -1,0 +1,627 @@
+{
+ "versao": "3.15",
+ "data": "2026-12-14",
+ "reproducao_integral": {
+  "comando": [
+   "python",
+   "-I",
+   "codigo/pipeline.py",
+   "--output",
+   "resultados-regenerados"
+  ],
+  "exit_code": 0,
+  "segundos": 1387.8986885999911,
+  "pico_memoria_residente_observado_bytes": 4521984,
+  "nota_memoria": "PeakWorkingSetSize do processo amostrado a cada 0,5 s; sem filhos. Nao inclui ambiente inteiro.",
+  "plataforma": "Windows-11-10.0.28000-SP0",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "processador": "Intel64 Family 6 Model 142 Stepping 12, GenuineIntel",
+  "threads_blas": 1,
+  "medicao_memoria_integral_valida": false,
+  "limite_memoria": "O handle monitorado acompanha somente o processo inicial, sem subprocessos. O valor 4521984 bytes nao e usado como estimativa do consumo da pipeline; pico integral nao medido de modo confiavel."
+ },
+ "teste_minimo": {
+  "comando": "python codigo/teste_minimo.py",
+  "segundos": 4.34063230000902,
+  "exit_code": 0,
+  "saida": "OK  sessões: 283397 (esperado 283397)\nOK  assinantes: 1922 (esperado 1922)\nOK  energia_interrupcoes_2022H1.csv: 2164 linhas\nOK  raios_glm_2022H1.csv: 44116 (esperado 44116)\nOK  % de quedas em eventos em massa: 52 (esperado 52)\nOK  eventos em massa: 318 (esperado 318)\nTeste mínimo: APROVADO\n",
+  "stderr": "",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "plataforma": "Windows-11-10.0.28000-SP0"
+ },
+ "conservacao_cientifica": {
+  "total": 14,
+  "checagens": [
+   {
+    "checagem": "dados cientificos exatos chuva_estacao_conferencia_2022H1.csv",
+    "ok": true
+   },
+   {
+    "checagem": "dados cientificos exatos chuva_estacao_municipio_B_2022H1.csv",
+    "ok": true
+   },
+   {
+    "checagem": "dados cientificos exatos chuva_estacao_proxima_65km_2022H1.csv",
+    "ok": true
+   },
+   {
+    "checagem": "dados cientificos exatos energia_interrupcoes_2022H1.csv",
+    "ok": true
+   },
+   {
+    "checagem": "dados cientificos exatos raios_glm_2022H1.csv",
+    "ok": true
+   },
+   {
+    "checagem": "dados cientificos exatos sessoes_pseudonimizadas_2022H1.csv.gz",
+    "ok": true
+   },
+   {
+    "checagem": "pipeline cientifica preservada",
+    "ok": true
+   },
+   {
+    "checagem": "modulo cientifico preservado revisoes_v311.py",
+    "ok": true
+   },
+   {
+    "checagem": "modulo cientifico preservado revisoes_v312.py",
+    "ok": true
+   },
+   {
+    "checagem": "modulo cientifico preservado revisoes_v313.py",
+    "ok": true
+   },
+   {
+    "checagem": "modulo cientifico preservado revisoes_v314.py",
+    "ok": true
+   },
+   {
+    "checagem": "modulo cientifico preservado nulos_qp2.py",
+    "ok": true
+   },
+   {
+    "checagem": "modulo cientifico preservado portabilidade.py",
+    "ok": true
+   },
+   {
+    "checagem": "JSON cientifico original preservado",
+    "ok": true
+   }
+  ],
+  "insumos_sha256": {
+   "chuva_estacao_conferencia_2022H1.csv": {
+    "v314_zip": "033ed48b916e1952d9b21b08250c245e7a23195cde76a2d7b6c0e1a0a58ec16b",
+    "v315": "033ed48b916e1952d9b21b08250c245e7a23195cde76a2d7b6c0e1a0a58ec16b"
+   },
+   "chuva_estacao_municipio_B_2022H1.csv": {
+    "v314_zip": "3c3ac6212902faca26f8ba11525a5be98ff29d11aa47fbfcdf710dbd49fdc567",
+    "v315": "3c3ac6212902faca26f8ba11525a5be98ff29d11aa47fbfcdf710dbd49fdc567"
+   },
+   "chuva_estacao_proxima_65km_2022H1.csv": {
+    "v314_zip": "32873f78eb0a5e2dac4f9b174c568aaecd9d53e0c53545ab7cd997bb7843029f",
+    "v315": "32873f78eb0a5e2dac4f9b174c568aaecd9d53e0c53545ab7cd997bb7843029f"
+   },
+   "energia_interrupcoes_2022H1.csv": {
+    "v314_zip": "23953e36993dd8e1f9ebb14223486a13ef3c29695e85a66d8dd1495b06125985",
+    "v315": "b047af427fa72af917ea092f010700ae49c81ccd5365680d79625fdf137ab38b"
+   },
+   "raios_glm_2022H1.csv": {
+    "v314_zip": "62eef78926a9a649b0bb8d6f1eb50146d6ae6a82107cdec097e8929d15d27032",
+    "v315": "7e59e849f5257c47ce9a8284a32988a8120ce7570f7253a0aa4c9bc6ac226e6a"
+   },
+   "sessoes_pseudonimizadas_2022H1.csv.gz": {
+    "v314_zip": "c5edecd969af3b3b82d186c00bfcdaf9f2393de227e3ed896c6a79a02981c01c",
+    "v315": "c5edecd969af3b3b82d186c00bfcdaf9f2393de227e3ed896c6a79a02981c01c"
+   }
+  }
+ },
+ "comparacao": {
+  "aprovado": true,
+  "rtol": 1e-10,
+  "atol": 1e-12,
+  "checagens": [
+   {
+    "arquivo": "ablacao_bootstrap_lift_v312.csv.gz",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "ablacao_coletivas_alertas.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "ablacao_coletivas_por_mes.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "ablacao_inferencia_familiar_v312.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "contraste_A_pareado.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "detector_nulos_replicas_v312.csv.gz",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "detector_nulos_resumo_v312.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "energia.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "eventos.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "eventos_volume_v313.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "fig_energia.pdf",
+    "ok": true,
+    "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+   },
+   {
+    "arquivo": "fig_energia_dados.json",
+    "ok": true,
+    "criterio": "JSON numerico/rotulos"
+   },
+   {
+    "arquivo": "fig_eventos.pdf",
+    "ok": true,
+    "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+   },
+   {
+    "arquivo": "fig_eventos_dados.json",
+    "ok": true,
+    "criterio": "JSON numerico/rotulos"
+   },
+   {
+    "arquivo": "fig_horario.pdf",
+    "ok": true,
+    "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+   },
+   {
+    "arquivo": "fig_horario_dados.json",
+    "ok": true,
+    "criterio": "JSON numerico/rotulos"
+   },
+   {
+    "arquivo": "fig_lift.pdf",
+    "ok": true,
+    "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+   },
+   {
+    "arquivo": "fig_lift_dados.json",
+    "ok": true,
+    "criterio": "JSON numerico/rotulos"
+   },
+   {
+    "arquivo": "fig_metodo.pdf",
+    "ok": true,
+    "criterio": "PDF presente; ciencia comparada no JSON de dados; bytes nao exigidos"
+   },
+   {
+    "arquivo": "fig_metodo_dados.json",
+    "ok": true,
+    "criterio": "JSON numerico/rotulos"
+   },
+   {
+    "arquivo": "qp1_amplitude_volume_v313.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "qp1_mes.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "qp2_amplitude_sensibilidade_v314.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "qp3_detectores.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "qp3_lift_teto_por_mes_v312.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "qp3_tetos_por_mes.csv",
+    "ok": true,
+    "criterio": "tabela numerica/rotulos"
+   },
+   {
+    "arquivo": "results.json",
+    "ok": true,
+    "criterio": "JSON numerico/rotulos"
+   },
+   {
+    "arquivo": "tab_energia.tex",
+    "ok": true,
+    "criterio": "texto normalizado somente CRLF/LF"
+   },
+   {
+    "arquivo": "tab_qp1.tex",
+    "ok": true,
+    "criterio": "texto normalizado somente CRLF/LF"
+   },
+   {
+    "arquivo": "tab_qp3.tex",
+    "ok": true,
+    "criterio": "texto normalizado somente CRLF/LF"
+   }
+  ],
+  "metadados_ambientais": [
+   {
+    "campo": "ambiente_v311",
+    "referencia": {
+     "python": "3.12.10",
+     "plataforma": "Windows-11-10.0.28000-SP0",
+     "pacotes": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2"
+     }
+    },
+    "regenerado": {
+     "python": "3.12.10",
+     "plataforma": "Windows-11-10.0.28000-SP0",
+     "pacotes": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2"
+     }
+    }
+   },
+   {
+    "campo": "ambiente_v312",
+    "referencia": {
+     "python": "3.12.10",
+     "plataforma": "Windows-11-10.0.28000-SP0",
+     "pacotes": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2"
+     }
+    },
+    "regenerado": {
+     "python": "3.12.10",
+     "plataforma": "Windows-11-10.0.28000-SP0",
+     "pacotes": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2",
+      "scipy": "1.18.1",
+      "scikit-learn": "1.9.1",
+      "matplotlib": "3.11.2"
+     }
+    }
+   }
+  ],
+  "limites": "Comparacao cientifica dos arquivos e dados das curvas; nao valida causas ou o layout visual, nem substitui manifesto estrito."
+ },
+ "identidade_binaria_saida_a_saida": {
+  "ablacao_bootstrap_lift_v312.csv.gz": true,
+  "ablacao_coletivas_alertas.csv": true,
+  "ablacao_coletivas_por_mes.csv": true,
+  "ablacao_inferencia_familiar_v312.csv": true,
+  "contraste_A_pareado.csv": true,
+  "detector_nulos_replicas_v312.csv.gz": true,
+  "detector_nulos_resumo_v312.csv": true,
+  "energia.csv": true,
+  "eventos.csv": true,
+  "eventos_volume_v313.csv": true,
+  "fig_energia.pdf": true,
+  "fig_energia_dados.json": true,
+  "fig_eventos.pdf": true,
+  "fig_eventos_dados.json": true,
+  "fig_horario.pdf": true,
+  "fig_horario_dados.json": true,
+  "fig_lift.pdf": true,
+  "fig_lift_dados.json": true,
+  "fig_metodo.pdf": true,
+  "fig_metodo_dados.json": true,
+  "qp1_amplitude_volume_v313.csv": true,
+  "qp1_mes.csv": true,
+  "qp2_amplitude_sensibilidade_v314.csv": true,
+  "qp3_detectores.csv": true,
+  "qp3_lift_teto_por_mes_v312.csv": true,
+  "qp3_tetos_por_mes.csv": true,
+  "results.json": true,
+  "tab_energia.tex": true,
+  "tab_qp1.tex": true,
+  "tab_qp3.tex": true
+ },
+ "total_verificacoes_cientificas": 201,
+ "pdf": {
+  "versao": "3.15",
+  "paginas": 14,
+  "abstract_linhas": 9,
+  "resumo_linhas": 10,
+  "referencias": 41,
+  "fontes": {
+   "/FPTASD+NimbusRomNo9L-Medi": true,
+   "/DGVNDO+CMR8": true,
+   "/ETMTID+NimbusRomNo9L-Regu": true,
+   "/RGVSDC+NimbusMonL-Regu": true,
+   "/PDZDGF+NimbusRomNo9L-MediItal": true,
+   "/QHLGFN+NimbusRomNo9L-ReguItal": true,
+   "/HQDNKY+NimbusSanL-Bold": true,
+   "/HUJXBN+CMMI12": true,
+   "/ENNEKX+CMR12": true,
+   "/KVFYLB+CMSY10": true,
+   "/GVJJGQ+DejaVuSerif": true,
+   "/DLIPNU+DejaVuSerif": true,
+   "/WGCPUM+CMR10": true,
+   "/TBBRJS+CMMI10": true,
+   "/DPMUGB+DejaVuSerif": true
+  },
+  "links": [
+   "https://github.com/wesleythereza/sbrc2027-quedas-pppoe-artefato/releases/tag/v3.15"
+  ],
+  "sha256_pdf": "6131f4afc64ba9aaeff6fe93dedc7d792f526750a394bcba2184a489f1a5fde6",
+  "compilacao": "XeLaTeX (TeX Live 2023/Debian) + BibTeX, 3 passagens; links.tex no caminho sem hyperref (mesmo fallback dvipdfmx do Tectonic), porque o hyperref dessa distribuicao conflita com o babel instalado. Texto em layout identico ao build Tectonic anterior antes das correcoes finais.",
+  "total": 33,
+  "checagens": [
+   {
+    "checagem": "14 paginas",
+    "ok": true
+   },
+   {
+    "checagem": "Abstract ate 10 linhas",
+    "ok": true
+   },
+   {
+    "checagem": "Resumo ate 10 linhas",
+    "ok": true
+   },
+   {
+    "checagem": "sem texto fora da pagina",
+    "ok": true
+   },
+   {
+    "checagem": "tres autores explicitos",
+    "ok": true
+   },
+   {
+    "checagem": "PPPoE nao hifenizado",
+    "ok": true
+   },
+   {
+    "checagem": "idioma local ingles",
+    "ok": true
+   },
+   {
+    "checagem": "41 referencias",
+    "ok": true
+   },
+   {
+    "checagem": "estilo SBC preservado",
+    "ok": true
+   },
+   {
+    "checagem": "sem virgula matematica desprotegida",
+    "ok": true
+   },
+   {
+    "checagem": "sem referencias indefinidas",
+    "ok": true
+   },
+   {
+    "checagem": "sem dispensa de CEP nao documentada",
+    "ok": true
+   },
+   {
+    "checagem": "privacidade sem garantia absoluta",
+    "ok": true
+   },
+   {
+    "checagem": "sem caixas overfull",
+    "ok": true
+   },
+   {
+    "checagem": "link URI v315",
+    "ok": true
+   },
+   {
+    "checagem": "sem link antigo no artigo",
+    "ok": true
+   },
+   {
+    "checagem": "Figura 2 duas janelas semiabertas",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 0,0008",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 0,204",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 1,000",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 31,0",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 21,0",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 41,0",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 12,5",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 27,3",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 1,76",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 1,80",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 1,18",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 31,3",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 40,9",
+    "ok": true
+   },
+   {
+    "checagem": "numero apresentado no PDF 44,4",
+    "ok": true
+   },
+   {
+    "checagem": "sem publicacao pendente",
+    "ok": true
+   },
+   {
+    "checagem": "fontes incorporadas",
+    "ok": true
+   }
+  ],
+  "inspecao_visual": "14 paginas renderizadas e conferidas; Tabelas 4, 5 e 7 e Figura 2 sem sobreposicao; referencias terminam na p. 14."
+ },
+ "publicacao_remota_v315": "Tag e release v3.15 publicadas no GitHub; ZIP da release e clone da tag conferidos contra MANIFEST.sha256 apos a publicacao. Hash do ZIP registrado na pagina da release.",
+ "limites": "Reproducao numerica nao valida causalidade, detector fisico ou generalizacao. Arquivos de resultados preservados da distribuicao anterior; igualdade cientifica conferida com saidas atuais. Metadados ambientais separados no comparador.",
+ "dependencias_instaladas": {
+  "cloudpickle": {
+   "esperado": "3.1.3",
+   "instalado": "3.1.3"
+  },
+  "contourpy": {
+   "esperado": "1.4.0",
+   "instalado": "1.4.0"
+  },
+  "cycler": {
+   "esperado": "0.12.1",
+   "instalado": "0.12.1"
+  },
+  "fonttools": {
+   "esperado": "4.69.1",
+   "instalado": "4.69.1"
+  },
+  "joblib": {
+   "esperado": "1.6.0",
+   "instalado": "1.6.0"
+  },
+  "kiwisolver": {
+   "esperado": "1.5.1",
+   "instalado": "1.5.1"
+  },
+  "matplotlib": {
+   "esperado": "3.11.2",
+   "instalado": "3.11.2"
+  },
+  "narwhals": {
+   "esperado": "2.31.0",
+   "instalado": "2.31.0"
+  },
+  "numpy": {
+   "esperado": "2.5.5",
+   "instalado": "2.5.5"
+  },
+  "packaging": {
+   "esperado": "26.4",
+   "instalado": "26.4"
+  },
+  "pandas": {
+   "esperado": "3.1.2",
+   "instalado": "3.1.2"
+  },
+  "pillow": {
+   "esperado": "13.0.0",
+   "instalado": "13.0.0"
+  },
+  "pyparsing": {
+   "esperado": "3.3.3",
+   "instalado": "3.3.3"
+  },
+  "python-dateutil": {
+   "esperado": "4.0.0",
+   "instalado": "4.0.0"
+  },
+  "scikit-learn": {
+   "esperado": "1.9.1",
+   "instalado": "1.9.1"
+  },
+  "scipy": {
+   "esperado": "1.18.1",
+   "instalado": "1.18.1"
+  },
+  "threadpoolctl": {
+   "esperado": "3.8.0",
+   "instalado": "3.8.0"
+  },
+  "tzdata": {
+   "esperado": "2026.6",
+   "instalado": "2026.6"
+  }
+ },
+ "reproducao_linux": {
+  "comando": [
+   "python",
+   "-I",
+   "codigo/pipeline.py",
+   "--output",
+   "resultados-regenerados"
+  ],
+  "exit_code": 0,
+  "segundos": 859,
+  "plataforma": "Linux-6.18 x86_64, glibc 2.39",
+  "python": "3.13.18",
+  "threads_blas": 1,
+  "dependencias": "requirements-lock.txt exato",
+  "comparacao_cientifica": "APROVADA; 30 saidas",
+  "verificacoes": {
+   "v3.11": 45,
+   "v3.12": 43,
+   "v3.13": 22,
+   "v3.14": 52,
+   "v3.15": 39
+  },
+  "identidade_binaria": "todos os CSV, TEX, CSV.GZ e fig_*_dados.json identicos aos distribuidos; results.json difere so em ambiente_v311/ambiente_v312; PDFs de figura diferem so em bytes"
+ }
+}

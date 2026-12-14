@@ -1,0 +1,12 @@
+/.venv/
+**/__pycache__/
+*.pyc
+/manuscrito/*.aux
+/manuscrito/*.bbl
+/manuscrito/*.blg
+/manuscrito/*.log
+/manuscrito/*.out
+/manuscrito/*.synctex.gz
+/resultados-regenerados/
+/verificacoes-locais/
+/comparacao-local.json

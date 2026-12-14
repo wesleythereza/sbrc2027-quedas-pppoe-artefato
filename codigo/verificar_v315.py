@@ -21,10 +21,17 @@ for x in fam:
         label='ANEEL '+reg+'--'+g;obs=z['pct']
     else:
         key=x['teste'].removeprefix('raios_');z=r['raios'][key];g=key.removesuffix('_25km');label='GLM '+('total' if g=='todos' else g);obs=z['obs']
-    expected=f"{label} & {z['hit']}/{z['n']} ({dec(obs,1)}) & {dec(z['nulo_mc'],2)} & {dec(x['p_mc'],5)} & {dec(x['p_holm8'],5)}"
+    def pfmt(v,piso):return '$\\leq$'+dec(piso,4) if math.isclose(v,piso,rel_tol=1e-9) else dec(v,3)
+    expected=f"{label} & {z['hit']}/{z['n']} ({dec(obs,1)}) & {dec(z['nulo_mc'],2)} & {pfmt(x['p_mc'],1e-4)} & {pfmt(x['p_holm8'],8e-4)}"
     check('linha primaria derivada dos resultados '+x['teste'],expected in tex)
 check('unidades distintas e nulo MC identificados','ANEEL usa interrupções' in tex and 'GLM usa eventos PPPoE' in tex and 'Nulo MC por blocos diários' in tex)
 check('piso MC explicado','piso MC arredondado é 0,0001' in tex)
+ab=pd.read_csv(a.output/'ablacao_inferencia_familiar_v312.csv')
+def sg(v):return ('$-$' if v<0 else '')+dec(abs(v),2)
+for _,row in ab.iterrows():
+    check('tabela 7 IC ajustado derivado '+row.alvo+'/'+row.detector,f"{dec(row.lift_todas,2)}/{dec(row.lift_individual,2)} & {dec(row.delta_lift,2)} & {sg(row.ic_familiar95_basic_bonf_inf)} a {sg(row.ic_familiar95_basic_bonf_sup)}" in tex)
+check('sensibilidades fora da familia resumidas no texto','cortes ANEEL de 200 e 1.000 UCs' in tex and '40,9\\%--44,4\\%' in tex and 'não em ``ambos\'\'' in tex)
+check('disponibilidade sem publicacao pendente','Publicação pendente' not in tex and 'destino previsto' not in tex)
 q=pd.read_csv(a.output/'qp2_amplitude_sensibilidade_v314.csv');u=q[q.categoria=='externos_uniao'].set_index('recorte')
 for cut in ['pico_ge_30','pico_lt_30']:
     z=u.loc[cut]
@@ -43,7 +50,9 @@ check('politica LF versionada','/dados/*.csv text eol=lf' in (root/'.gitattribut
 check('link da versao atual',('/releases/tag/v'+(root/'VERSION').read_text().strip()) in tex)
 readme=(root/'README.md').read_text(encoding='utf-8')
 check('README autonomo sem conversa editorial','parecer' not in readme.lower() and 'avaliador' not in readme.lower())
-check('README recursos seguranca e reproducao',all(s in readme for s in ['VALIDACAO_V315.json','teste mínimo','não requer administrador','--output','python -I','não foi executada']))
+check('README recursos seguranca e reproducao',all(s in readme for s in ['VALIDACAO_V315.json','teste mínimo','não requer administrador','--output','python -I','Linux/Python 3.13.18']) and 'ainda não publicadas' not in readme)
+val=(root/'docs/VALIDACAO_V315.json').read_text(encoding='utf-8')
+check('registros sem caminhos absolutos locais',':\\\\' not in val and 'C:/' not in val and '/home/' not in val and '/tmp/' not in val)
 a.reports.mkdir(parents=True,exist_ok=True)
 (a.reports/'VERIFICACAO_V315.json').write_text(json.dumps({'versao':'3.15','total':len(checks),'checagens':checks},ensure_ascii=False,indent=2),encoding='utf-8',newline='\n')
 print('Verificação v3.15: APROVADA;',len(checks),'checagens')
