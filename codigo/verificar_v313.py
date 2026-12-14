@@ -30,7 +30,7 @@ code=(root/'codigo/pipeline.py').read_text(encoding='utf8');tex=(root/'manuscrit
 check('gerador e texto com janela semiaberta',"label='Janela [−5, +10)'" in code and "label='Janela [−5, +10]'" not in code and '[-5,+10)' in tex)
 check('funcao de volume integrada na pipeline',"R['qp1_sensibilidade_amplitude_v313'] = analisar_volume(ROOT, OUT)" in code)
 check('PPPoE protegido nos dois resumos',tex.count(r'\mbox{PPPoE}')==2)
-check('URL legivel e destino 3.13','/releases/tag/v3.14' in tex and r'\url{https://github.com/' in tex)
+check('URL legivel e destino da versao atual',('/releases/tag/v'+(root/'VERSION').read_text().strip()) in tex and r'\url{https://github.com/' in tex)
 check('alinhamento temporal explicito','em $t+1$' in tex and 'em $t$; a comparação' in tex)
 check('inferencias condicionais preservadas','apenas IForest de cinco atributos' in tex and 'hipótese que esta ablação não isola' in tex and 'falsos alarmes reais' in tex)
 check('autoria e 41 referencias',all(x in tex for x in ['Wesley Barbosa Thereza','Carlos Eduardo Melo Mendes','Ubirajara Martin Coelho']) and len({k for g in re.findall(r'\\cite\w*\{([^}]+)\}',tex) for k in g.split(',')})==41)
